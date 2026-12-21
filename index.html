@@ -50,6 +50,10 @@
   .file-badge { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 8px; font-size: 12px; display: inline-block; margin-bottom: 8px; }
   .form-label { font-size: 13px; color: #5a6a7e; display: block; margin-bottom: 4px; }
 </style>
+ <link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رفيق">
+<link rel="apple-touch-icon" href="icon.png">
 </head>
 <body>
 
@@ -464,6 +468,12 @@ function importData(event) {
   await loadDB();
   renderNow();
 })();
+ // تسجيل Service Worker (لعمل التطبيق بدون إنترنت)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js').catch((e) => {
+    console.log('SW registration failed:', e);
+  });
+}
 </script>
 </body>
 </html>
