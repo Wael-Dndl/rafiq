@@ -252,9 +252,10 @@ function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!
 // ==================== فتح الملف/الرابط ====================
 async function openFile(sourceId) {
   const src = db.sources.find(s => s.id === sourceId);
-  if (!src || !src.fileId) return alert('لا يوجد ملف محفوظ');
-  const fileData = await getData('file_' + src.fileId);
-  if (!fileData) return alert('الملف غير موجود');
+  if (!src) return alert('المصدر غير موجود');
+  if (!src.fileId) return alert('هذا المصدر لا يحتوي على ملف محفوظ. أعد إضافته مع اختيار الملف.');
+  const fileData = await getData(src.fileId);
+  if (!fileData) return alert('الملف غير موجود في الذاكرة. أعد إضافته.');
   const blob = new Blob([fileData.data], { type: fileData.type });
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
