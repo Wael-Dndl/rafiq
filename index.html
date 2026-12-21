@@ -1,479 +1,1600 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0d7a5f">
-<title>رفيق — مركز القيادة الشخصي</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; }
-  header { background: linear-gradient(135deg, #0d7a5f, #14a37f); color: white; padding: 16px; text-align: center; position: relative; }
-  header h1 { font-size: 20px; margin-bottom: 4px; }
-  header p { font-size: 13px; opacity: 0.9; }
-  .header-actions { position: absolute; top: 16px; left: 16px; display: flex; gap: 6px; }
-  .header-actions button { background: rgba(255,255,255,0.25); border: none; color: white; padding: 6px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; }
-  .screen { display: none; padding: 16px; }
-  .screen.active { display: block; }
-  .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-right: 4px solid #14a37f; }
-  .card.clickable { cursor: pointer; }
-  .card.urgent { border-right-color: #e53935; }
-  .card .label { font-size: 11px; color: #14a37f; font-weight: bold; margin-bottom: 4px; }
-  .card.urgent .label { color: #e53935; }
-  .card h3 { font-size: 16px; margin-bottom: 6px; }
-  .card p { font-size: 13px; color: #5a6a7e; margin-bottom: 10px; }
-  .btn { display: inline-block; background: #14a37f; color: white; padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; font-weight: bold; }
-  .btn.full { width: 100%; padding: 12px; font-size: 15px; }
-  .btn.gray { background: #e0e5ec; color: #1a2332; }
-  .btn.small { padding: 6px 12px; font-size: 12px; }
-  .btn.red { background: #e53935; }
-  .domain-item { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
-  .domain-item .name { font-size: 16px; font-weight: bold; }
-  .domain-item .count { font-size: 13px; color: #5a6a7e; }
-  .badge { background: #14a37f; color: white; border-radius: 20px; padding: 2px 10px; font-size: 12px; }
-  nav { position: fixed; bottom: 0; right: 0; left: 0; background: white; display: flex; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); z-index: 10; }
-  nav button { background: none; border: none; padding: 8px 10px; font-size: 11px; color: #5a6a7e; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  nav button.active { color: #14a37f; font-weight: bold; }
-  nav button .icon { font-size: 20px; }
-  .empty { text-align: center; padding: 40px 20px; color: #8a99ae; }
-  .empty .big { font-size: 48px; margin-bottom: 12px; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-  .stat-box { background: white; border-radius: 12px; padding: 12px 8px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-  .stat-box .num { font-size: 22px; font-weight: bold; color: #14a37f; }
-  .stat-box .txt { font-size: 11px; color: #5a6a7e; margin-top: 2px; }
-  input, select, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #d0d8e0; margin-bottom: 12px; font-size: 15px; font-family: inherit; }
-  textarea { min-height: 90px; resize: vertical; }
-  .back-btn { background: #e0e5ec; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 12px; font-weight: bold; }
-  .box-badge { display: inline-block; background: #e0e5ec; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-top: 4px; }
-  .summary-box, .card-item { background: #f5f7fa; padding: 12px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; line-height: 1.6; }
-  .card-item b { color: #0d7a5f; }
-  .file-badge { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 8px; font-size: 12px; display: inline-block; margin-bottom: 8px; }
-  .form-label { font-size: 13px; color: #5a6a7e; display: block; margin-bottom: 4px; }
-</style>
- <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="رفيق">
-<link rel="apple-touch-icon" href="icon.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d7a5f" />
+  <meta name="description" content="رفيق — مركز القيادة الشخصي لطالب العلم والمهندس والمتعلم الذاتي" />
+  <title>رفيق — مركز القيادة الشخصي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --primary: #0d7a5f;
+      --primary-light: #14a37f;
+      --primary-bg: #e6f4f0;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1a2332;
+      --text-muted: #5c6b7a;
+      --danger: #d93025;
+      --danger-bg: #fce8e6;
+      --warning: #e37400;
+      --warning-bg: #fef7e0;
+      --border: #e1e6ec;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(13, 35, 50, 0.06);
+      --nav-height: 68px;
+      --header-height: 58px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-top: var(--header-height);
+      padding-bottom: calc(var(--nav-height) + 20px);
+      min-height: 100vh;
+    }
+
+    /* الشريط العلوي */
+    .app-header {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: var(--header-height);
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .app-header .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* المحتوى الرئيسي */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* البطاقات والعناصر */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card.clickable {
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .card.clickable:active {
+      transform: scale(0.99);
+      border-color: var(--primary-light);
+    }
+
+    .greeting {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .stat-box .num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .stat-box.due .num {
+      color: var(--danger);
+    }
+
+    .stat-box .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 16px 0 10px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* شريط التنبيه والأولويات */
+    .priority-alert {
+      background: var(--danger-bg);
+      border: 1px solid #f5c2be;
+      color: var(--danger);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .priority-ok {
+      background: var(--primary-bg);
+      border: 1px solid #b6e0d4;
+      color: var(--primary);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    /* القوائم */
+    .domain-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .domain-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .domain-icon {
+      font-size: 1.5rem;
+      width: 44px;
+      height: 44px;
+      background: var(--primary-bg);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge {
+      background: var(--primary-bg);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .badge-muted {
+      background: var(--bg);
+      color: var(--text-muted);
+    }
+
+    .badge-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .source-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .source-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* زر الرجوع */
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* النماذج والحقول */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="file"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(20, 163, 127, 0.14);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* الأزرار */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:active {
+      opacity: 0.85;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--primary-bg);
+      color: var(--primary);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--primary-light);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      width: auto;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-row > .btn {
+      flex: 1;
+    }
+
+    /* قسم المراجعة */
+    .review-card {
+      padding: 24px 18px;
+      text-align: center;
+    }
+
+    .review-source {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .review-box-badge {
+      display: inline-block;
+      background: var(--primary-bg);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .review-question {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .review-answer {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 16px 0;
+      font-size: 1.05rem;
+      white-space: pre-wrap;
+      text-align: right;
+    }
+
+    /* القوائم الداخلية في تفاصيل المصدر */
+    .summary-item {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+      font-size: 0.94rem;
+      border: 1px solid var(--border);
+    }
+
+    .card-preview {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .card-preview .q {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-preview .a {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .emoji {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+    }
+
+    /* الشريط السفلي */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      height: var(--nav-height);
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 100;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .nav-item .icon {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* رسالة تنبيه خفيفة Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 16px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a2332;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 24px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
 </head>
 <body>
 
-<header>
-  <div class="header-actions">
-    <button onclick="exportData()">⬇️</button>
-    <button onclick="document.getElementById('importFile').click()">⬆️</button>
-    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
-  </div>
-  <h1>🧭 رفيق</h1>
-  <p id="greeting">مركز القيادة الشخصي</p>
-</header>
+  <!-- الشريط العلوي -->
+  <header class="app-header">
+    <div class="brand">
+      <span>🧭</span>
+      <span>رفيق — مركز القيادة</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnExport" title="تصدير البيانات (JSON)">⬇️</button>
+      <button class="icon-btn" id="btnImport" title="استيراد البيانات (JSON)">⬆️</button>
+      <input type="file" id="importInput" accept=".json,application/json" class="hidden" />
+    </div>
+  </header>
 
-<section id="screen-now" class="screen active">
-  <div class="stats">
-    <div class="stat-box"><div class="num" id="dueCount">0</div><div class="txt">مستحقة</div></div>
-    <div class="stat-box"><div class="num" id="sourceCount">0</div><div class="txt">مصادر</div></div>
-    <div class="stat-box"><div class="num" id="cardCount">0</div><div class="txt">بطاقات</div></div>
-  </div>
-  <div id="nowList"></div>
-</section>
+  <main class="container">
 
-<section id="screen-domains" class="screen"><div id="domainsView"></div></section>
+    <!-- 1. الرئيسية: ماذا الآن؟ -->
+    <section id="view-home" class="view active">
+      <div class="greeting" id="greetingText">أهلاً بك</div>
+      <div class="subtitle">خطوتك الواضحة الآن، بلا تشتت.</div>
 
-<section id="screen-add" class="screen">
-  <h2 style="font-size:18px; margin-bottom:12px;">➕ أضف مصدراً جديداً</h2>
-  <label class="form-label">العنوان</label>
-  <input id="newTitle" type="text" placeholder="مثلاً: البيقونية / دورة الإلكترونيات...">
-  <label class="form-label">المجال</label>
-  <select id="newDomain">
-    <option>العلوم الشرعية</option><option>الهندسة</option><option>القرآن الكريم</option><option>البرمجة</option><option>كتب ودورات</option>
-  </select>
-  <label class="form-label">النوع</label>
-  <select id="newType">
-    <option>متن</option><option>كتاب</option><option>دورة</option><option>بحث</option><option>ملاحظة</option>
-  </select>
-  <label class="form-label">📄 ملف الكتاب (اختياري — PDF / Word / نص)</label>
-  <input id="newFile" type="file" accept=".pdf,.doc,.docx,.txt">
-  <label class="form-label">🔗 أو رابط (اختياري)</label>
-  <input id="newLink" type="text" placeholder="https://...">
-  <button class="btn full" onclick="addSource()">حفظ المصدر</button>
-</section>
+      <div class="stats-grid">
+        <div class="stat-box due">
+          <div class="num" id="statDue">0</div>
+          <div class="label">مستحقة اليوم</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="statSources">0</div>
+          <div class="label">مصادر</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="statCards">0</div>
+          <div class="label">بطاقات</div>
+        </div>
+      </div>
 
-<section id="screen-review" class="screen"><div id="reviewContent"></div></section>
+      <div id="homePriorityArea"></div>
 
-<nav>
-  <button id="nav-now" class="active" onclick="switchScreen('now')"><span class="icon">🧭</span><span>ماذا الآن؟</span></button>
-  <button id="nav-domains" onclick="switchScreen('domains')"><span class="icon">📚</span><span>مجالاتي</span></button>
-  <button id="nav-add" onclick="switchScreen('add')"><span class="icon">➕</span><span>أضف</span></button>
-  <button id="nav-review" onclick="switchScreen('review')"><span class="icon">🔄</span><span>المراجعة</span></button>
-</nav>
+      <div class="section-title">
+        <span>آخر المصادر قيد الدراسة</span>
+      </div>
+      <div id="homeRecentSources"></div>
+    </section>
 
-<script>
-// ==================== IndexedDB ====================
-let dbHandle = null;
-const DB_NAME = 'rafiq_db';
-const STORE = 'data';
+    <!-- 2. مجالاتي -->
+    <section id="view-domains" class="view">
+      <div class="section-title" style="margin-top:0;">مجالاتي العلمية والعملية</div>
+      <div id="domainsList"></div>
+    </section>
 
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
-    };
-    req.onsuccess = (e) => { dbHandle = e.target.result; resolve(dbHandle); };
-    req.onerror = (e) => reject(e);
-  });
-}
+    <!-- شاشة فرعية: مصادر مجال محدد -->
+    <section id="view-domain-sources" class="view">
+      <button class="back-btn" id="btnBackToDomains">→ رجوع إلى مجالاتي</button>
+      <div class="section-title" id="domainSourcesTitle"></div>
+      <div id="domainSourcesList"></div>
+    </section>
 
-function getData(key) {
-  return new Promise((resolve) => {
-    const tx = dbHandle.transaction(STORE, 'readonly');
-    const req = tx.objectStore(STORE).get(key);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  });
-}
+    <!-- شاشة فرعية: تفاصيل المصدر -->
+    <section id="view-source-detail" class="view">
+      <button class="back-btn" id="btnBackFromSource">→ رجوع</button>
 
-function setData(key, value) {
-  return new Promise((resolve) => {
-    const tx = dbHandle.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(value, key);
-    tx.oncomplete = () => resolve();
-  });
-}
+      <div class="card">
+        <div class="source-title" id="detailTitle" style="font-size:1.25rem;"></div>
+        <div class="source-meta" id="detailMeta" style="margin-bottom:12px;"></div>
+        <div class="btn-row" id="detailActionBtns"></div>
+      </div>
 
-let db = {
-  domains: [
-    { id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' },
-    { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' },
-    { id: 5, name: 'كتب ودورات', icon: '📚' }
-  ],
-  sources: [], summaries: [], cards: []
-};
+      <!-- قسم الملخصات -->
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">
+          <span>📝 الملخصات النصية</span>
+          <button class="btn btn-secondary btn-sm" id="btnToggleSummaryForm">➕ إضافة ملخص</button>
+        </div>
 
-async function saveDB() {
-  await setData('db', db);
-}
+        <div id="summaryFormArea" class="hidden" style="margin-bottom:14px;">
+          <textarea id="summaryInput" placeholder="الصق هنا ملخص Gemini أو ملاحظاتك حول المصدر..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnSaveSummary">حفظ الملخص</button>
+            <button class="btn btn-outline" id="btnCancelSummary">إلغاء</button>
+          </div>
+        </div>
 
-async function loadDB() {
-  await openDB();
-  const stored = await getData('db');
-  if (stored) { db = stored; return; }
-  // ترحيل من localStorage القديم إن وجد
-  const old = localStorage.getItem('rafiq_db_v1');
-  if (old) {
-    try { db = JSON.parse(old); await saveDB(); localStorage.removeItem('rafiq_db_v1'); } catch(e){}
-  }
-}
+        <div id="detailSummariesList"></div>
+      </div>
 
-// ==================== التنقل ====================
-let currentView = 'domains-main', currentDomain = null, currentSourceId = null;
+      <!-- قسم البطاقات -->
+      <div class="card">
+        <div class="section-title" style="margin-top:0; flex-wrap:wrap; gap:8px;">
+          <span>🗂️ بطاقات المراجعة</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" id="btnToggleCardForm">➕ إضافة بطاقة</button>
+            <button class="btn btn-outline btn-sm" id="btnToggleBatchForm">📋 دفعة واحدة</button>
+          </div>
+        </div>
 
-function switchScreen(name) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-' + name).classList.add('active');
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  const navBtn = document.getElementById('nav-' + name);
-  if (navBtn) navBtn.classList.add('active');
-  if (name === 'now') renderNow();
-  if (name === 'domains') { if (currentView === 'domains-main' || !currentView) currentView = 'domains-main'; renderDomains(); }
-  if (name === 'review') renderReview();
-}
+        <!-- إضافة بطاقة واحدة -->
+        <div id="cardFormArea" class="hidden" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label for="cardQuestion">السؤال</label>
+            <input type="text" id="cardQuestion" placeholder="اكتب السؤال هنا..." />
+          </div>
+          <div class="form-group">
+            <label for="cardAnswer">الجواب</label>
+            <textarea id="cardAnswer" style="min-height:80px;" placeholder="اكتب الجواب هنا..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnSaveCard">حفظ البطاقة</button>
+            <button class="btn btn-outline" id="btnCancelCard">إلغاء</button>
+          </div>
+        </div>
 
-async function renderNow() {
-  const hour = new Date().getHours();
-  document.getElementById('greeting').textContent = (hour < 12 ? 'صباح الخير ☀️' : hour < 17 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙') + ' — ماذا نفعل الآن؟';
-  const today = new Date().toISOString().split('T')[0];
-  const dueCards = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
-  document.getElementById('dueCount').textContent = dueCards.length;
-  document.getElementById('sourceCount').textContent = db.sources.length;
-  document.getElementById('cardCount').textContent = db.cards.length;
-  const list = document.getElementById('nowList');
-  list.innerHTML = '';
-  if (db.sources.length === 0 && dueCards.length === 0) {
-    list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`;
-    return;
-  }
-  if (dueCards.length > 0) list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')"><div class="label">🔴 مستحق الآن</div><h3>مراجعة ${dueCards.length} بطاقة</h3><p>اضغط للبدء</p></div>`;
-  db.sources.slice(0, 3).forEach(src => {
-    list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})"><div class="label">📖 قيد الدراسة</div><h3>${src.title}</h3><p>${src.domain} — ${src.type}</p></div>`;
-  });
-}
+        <!-- إضافة بطاقات دفعة واحدة -->
+        <div id="batchFormArea" class="hidden" style="margin-bottom:14px;">
+          <label for="batchInput">الصق البطاقات (صيغة نصية س:/ج: أو صيغة JSON)</label>
+          <textarea id="batchInput" style="min-height:150px;" placeholder="مثال نصي:
+س: ما هو التوحيد؟
+ج: إفراد الله بالعبادة.
 
-function renderDomains() {
-  const view = document.getElementById('domainsView');
-  if (currentView === 'domains-main') {
-    let html = `<h2 style="font-size:18px; margin-bottom:12px;">📚 مجالاتي</h2>`;
-    db.domains.forEach(d => {
-      const count = db.sources.filter(s => s.domain === d.name).length;
-      html += `<div class="domain-item" onclick="openDomain('${d.name}')"><div><div class="name">${d.icon} ${d.name}</div><div class="count">${count} مصدر</div></div><span class="badge">${count}</span></div>`;
-    });
-    view.innerHTML = html; return;
-  }
-  if (currentView === 'domain-detail') {
-    const sources = db.sources.filter(s => s.domain === currentDomain);
-    let html = `<button class="back-btn" onclick="goBack()">→ رجوع</button><h2 style="font-size:18px; margin-bottom:12px;">${currentDomain}</h2>`;
-    if (sources.length === 0) html += `<div class="empty"><div class="big">📭</div><p>لا توجد مصادر</p></div>`;
-    else sources.forEach(src => {
-      const sc = db.summaries.filter(s => s.sourceId === src.id).length;
-      const cc = db.cards.filter(c => c.sourceId === src.id).length;
-      html += `<div class="card clickable" onclick="openSource(${src.id})"><h3>${src.title}</h3><p>${src.type} — ${sc} ملخص — ${cc} بطاقة</p></div>`;
-    });
-    view.innerHTML = html; return;
-  }
-  if (currentView === 'source-detail') {
-    const src = db.sources.find(s => s.id === currentSourceId);
-    if (!src) { currentView = 'domains-main'; renderDomains(); return; }
-    const summaries = db.summaries.filter(s => s.sourceId === src.id);
-    const cards = db.cards.filter(c => c.sourceId === src.id);
-    let html = `<button class="back-btn" onclick="goBack()">→ رجوع</button>
-      <h2 style="font-size:18px; margin-bottom:4px;">${src.title}</h2>
-      <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">${src.domain} — ${src.type}</p>`;
-    if (src.fileName) html += `<div class="file-badge">📎 ${src.fileName}</div><br>`;
-    if (src.fileName) html += `<button class="btn small" onclick="openFile(${src.id})" style="margin-bottom:8px;">📖 فتح الملف</button> `;
-    if (src.link) html += `<button class="btn small gray" onclick="openLink('${src.link}')" style="margin-bottom:8px;">🔗 فتح الرابط</button>`;
-    html += `<h3 style="font-size:15px; margin-bottom:8px; margin-top:12px;">📝 الملخصات (${summaries.length})</h3>`;
-    if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
-    else summaries.forEach(s => html += `<div class="summary-box">${s.content}</div>`);
-    html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>
-      <h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
-    if (cards.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
-    else cards.forEach(c => html += `<div class="card-item"><b>س:</b> ${c.question}<br><b>ج:</b> ${c.answer}<br><span class="box-badge">صندوق ${c.box}</span></div>`);
-    html += `<button class="btn small" onclick="showAddCard()">➕ إضافة بطاقة</button>
-             <button class="btn small gray" onclick="showBulkAdd()" style="margin-top:8px;">📋 إضافة بطاقات دفعة واحدة</button>`;
-    view.innerHTML = html;
-  }
-}
+س: ما وحدة قياس المقاومة؟
+ج: الأوم (Ohm).
 
-function goBack() {
-  if (currentView === 'source-detail') currentView = 'domain-detail';
-  else if (currentView === 'domain-detail') currentView = 'domains-main';
-  renderDomains();
-}
-function openDomain(name) { currentDomain = name; currentView = 'domain-detail'; renderDomains(); }
-function openSource(id) { currentSourceId = id; currentView = 'source-detail'; renderDomains(); }
-function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; switchScreen('domains'); }
+أو مثال JSON:
+{&quot;questions&quot;:[{&quot;question&quot;:&quot;...&quot;,&quot;answer&quot;:&quot;...&quot;}]}"></textarea>
+          <div class="hint">يُفصل بين كل بطاقة نصية وأخرى بسطر فارغ.</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnSaveBatch">استخراج وإضافة البطاقات</button>
+            <button class="btn btn-outline" id="btnCancelBatch">إلغاء</button>
+          </div>
+        </div>
 
-// ==================== فتح الملف/الرابط ====================
-async function openFile(sourceId) {
-  const src = db.sources.find(s => s.id === sourceId);
-  if (!src) return alert('المصدر غير موجود');
-  if (!src.fileId) return alert('هذا المصدر لا يحتوي على ملف محفوظ. أعد إضافته مع اختيار الملف.');
-  const fileData = await getData(src.fileId);
-  if (!fileData) return alert('الملف غير موجود في الذاكرة. أعد إضافته.');
-  const blob = new Blob([fileData.data], { type: fileData.type });
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
-}
-function openLink(url) { window.open(url, '_blank'); }
+        <div id="detailCardsList"></div>
+      </div>
 
-// ==================== إضافة ملخص ====================
-function showAddSummary() {
-  document.getElementById('domainsView').innerHTML = `
-    <button class="back-btn" onclick="openSource(${currentSourceId})">→ رجوع</button>
-    <h2 style="font-size:18px; margin-bottom:12px;">📝 إضافة ملخص</h2>
-    <textarea id="summaryText" placeholder="اكتب أو الصق الملخص من Gemini..."></textarea>
-    <button class="btn full" onclick="saveSummary()">حفظ الملخص</button>`;
-}
-async function saveSummary() {
-  const text = document.getElementById('summaryText').value.trim();
-  if (!text) return alert('اكتب الملخص');
-  db.summaries.push({ id: Date.now(), sourceId: currentSourceId, content: text, createdAt: new Date().toISOString() });
-  await saveDB(); openSource(currentSourceId);
-}
+      <button class="btn btn-outline" id="btnDeleteSource" style="color:var(--danger); border-color:#f5c2be; margin-top:6px;">
+        🗑️ حذف هذا المصدر
+      </button>
+    </section>
 
-// ==================== إضافة بطاقة (واحدة) ====================
-function showAddCard() {
-  document.getElementById('domainsView').innerHTML = `
-    <button class="back-btn" onclick="openSource(${currentSourceId})">→ رجوع</button>
-    <h2 style="font-size:18px; margin-bottom:12px;">🃏 إضافة بطاقة</h2>
-    <input id="cardQ" type="text" placeholder="السؤال...">
-    <textarea id="cardA" placeholder="الجواب..."></textarea>
-    <button class="btn full" onclick="saveCard()">حفظ البطاقة</button>`;
-}
-async function saveCard() {
-  const q = document.getElementById('cardQ').value.trim();
-  const a = document.getElementById('cardA').value.trim();
-  if (!q || !a) return alert('أكمل السؤال والجواب');
-  const today = new Date().toISOString().split('T')[0];
-  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-  await saveDB(); openSource(currentSourceId);
-}
+    <!-- 3. أضف -->
+    <section id="view-add" class="view">
+      <div class="section-title" style="margin-top:0;">➕ إضافة مصدر جديد</div>
+      <div class="card">
+        <form id="addSourceForm">
+          <div class="form-group">
+            <label for="srcTitle">عنوان المصدر *</label>
+            <input type="text" id="srcTitle" required placeholder="مثال: القواعد المثلى، دوائر الترانزستور..." />
+          </div>
 
-// ==================== إضافة بطاقات دفعة واحدة ====================
-function showBulkAdd() {
-  document.getElementById('domainsView').innerHTML = `
-    <button class="back-btn" onclick="openSource(${currentSourceId})">→ رجوع</button>
-    <h2 style="font-size:18px; margin-bottom:8px;">📋 إضافة بطاقات دفعة واحدة</h2>
-    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">
-      الصق النص بهذا الشكل (سطر لكل سؤال وجواب):<br>
-      <code style="background:#f0f0f0; padding:2px 6px; border-radius:4px;">س: السؤال<br>ج: الجواب</code>
-    </p>
-    <textarea id="bulkText" style="min-height:200px;" placeholder="س: ما تعريف الحديث الصحيح؟
-ج: ما اتصل إسناده بنقل العدل الضابط عن مثله...
+          <div class="form-group">
+            <label for="srcDomain">المجال *</label>
+            <select id="srcDomain" required></select>
+          </div>
 
-س: كم أنواع الحديث الصحيح؟
-ج: نوعان..."></textarea>
-    <button class="btn full" onclick="saveBulkCards()">استخراج البطاقات</button>
-    <p style="font-size:12px; color:#8a99ae; margin-top:8px;">يمكنك أيضاً لصق JSON جاهز (من Gemini)</p>`;
-}
-async function saveBulkCards() {
-  const text = document.getElementById('bulkText').value.trim();
-  if (!text) return alert('الصق النص أولاً');
-  let added = 0;
-  const today = new Date().toISOString().split('T')[0];
+          <div class="form-group">
+            <label for="srcType">النوع *</label>
+            <select id="srcType" required>
+              <option value="متن">متن</option>
+              <option value="كتاب">كتاب</option>
+              <option value="دورة">دورة</option>
+              <option value="بحث">بحث</option>
+              <option value="ملاحظة">ملاحظة</option>
+            </select>
+          </div>
 
-  // محاولة تحليل JSON أولاً
-  try {
-    const parsed = JSON.parse(text);
-    const list = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-    list.forEach(item => {
-      const q = item.question || item.q || item.سؤال;
-      const a = item.answer || item.a || item.جواب;
-      if (q && a) {
-        db.cards.push({ id: Date.now() + Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-        added++;
+          <div class="form-group">
+            <label for="srcFile">إرفاق ملف (PDF / Word / TXT) — اختياري</label>
+            <input type="file" id="srcFile" accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" />
+            <div class="hint">يُحفظ محلياً داخل الجهاز عبر IndexedDB (الحد الأقصى 50MB).</div>
+          </div>
+
+          <div class="form-group">
+            <label for="srcLink">أو رابط URL بديل — اختياري</label>
+            <input type="url" id="srcLink" placeholder="https://..." />
+          </div>
+
+          <button type="submit" class="btn btn-primary">💾 حفظ المصدر</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. المراجعة -->
+    <section id="view-review" class="view">
+      <div class="section-title" style="margin-top:0;">
+        <span>🔄 المراجعة بالتكرار المتباعد</span>
+        <span class="badge" id="reviewCounter">0 متبقية</span>
+      </div>
+      <div id="reviewContainer"></div>
+    </section>
+
+  </main>
+
+  <!-- الشريط السفلي (4 تبويبات فقط) -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home">
+      <span class="icon">🧭</span>
+      <span>ماذا الآن؟</span>
+    </button>
+    <button class="nav-item" data-tab="domains">
+      <span class="icon">📚</span>
+      <span>مجالاتي</span>
+    </button>
+    <button class="nav-item" data-tab="add">
+      <span class="icon">➕</span>
+      <span>أضف</span>
+    </button>
+    <button class="nav-item" data-tab="review">
+      <span class="icon">🔄</span>
+      <span>المراجعة</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // الإعدادات والثوابت
+    // =========================================================================
+    const DB_NAME = "rafiq_db";
+    const DB_VERSION = 1;
+    const STORE_NAME = "data";
+    const MAIN_KEY = "db";
+    const LEGACY_KEY = "rafiq_db_v1";
+    const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50MB
+    const LEITNER_INTERVALS_DAYS = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
+
+    const DEFAULT_DOMAINS = [
+      { id: "sharia", name: "العلوم الشرعية", icon: "📖" },
+      { id: "engineering", name: "الهندسة", icon: "⚡" },
+      { id: "quran", name: "القرآن الكريم", icon: "🕌" },
+      { id: "programming", name: "البرمجة", icon: "💻" },
+      { id: "books", name: "كتب ودورات", icon: "📚" }
+    ];
+
+    function createEmptyDB() {
+      return {
+        domains: DEFAULT_DOMAINS.slice(),
+        sources: [],
+        summaries: [],
+        cards: []
+      };
+    }
+
+    // حالة التطبيق
+    let idb = null;
+    let appDB = createEmptyDB();
+    let currentDomainId = null;
+    let currentSourceId = null;
+    let lastSourceParentView = "domains";
+    let reviewQueue = [];
+    let currentReviewCard = null;
+    let currentBlobUrl = null;
+
+    // =========================================================================
+    // طبقة IndexedDB
+    // =========================================================================
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        request.onsuccess = (event) => resolve(event.target.result);
+        request.onerror = (event) => reject(event.target.error);
+      });
+    }
+
+    function idbGet(key) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbSet(key, value) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(value, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbDelete(key) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDB() {
+      await idbSet(MAIN_KEY, appDB);
+    }
+
+    async function initDatabase() {
+      idb = await openIndexedDB();
+      let existing = await idbGet(MAIN_KEY);
+
+      if (!existing) {
+        // ترحيل من localStorage إن وجد
+        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+        if (legacyRaw) {
+          try {
+            const parsed = JSON.parse(legacyRaw);
+            existing = {
+              domains: Array.isArray(parsed.domains) && parsed.domains.length ? parsed.domains : DEFAULT_DOMAINS.slice(),
+              sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+              summaries: Array.isArray(parsed.summaries) ? parsed.summaries : [],
+              cards: Array.isArray(parsed.cards) ? parsed.cards : []
+            };
+            await idbSet(MAIN_KEY, existing);
+            localStorage.removeItem(LEGACY_KEY);
+            showToast("تم ترحيل بياناتك القديمة بنجاح إلى IndexedDB");
+          } catch (e) {
+            existing = createEmptyDB();
+            await idbSet(MAIN_KEY, existing);
+          }
+        } else {
+          existing = createEmptyDB();
+          await idbSet(MAIN_KEY, existing);
+        }
       }
-    });
-    if (added > 0) {
+
+      if (!Array.isArray(existing.domains) || existing.domains.length === 0) {
+        existing.domains = DEFAULT_DOMAINS.slice();
+      }
+      if (!Array.isArray(existing.sources)) existing.sources = [];
+      if (!Array.isArray(existing.summaries)) existing.summaries = [];
+      if (!Array.isArray(existing.cards)) existing.cards = [];
+
+      appDB = existing;
+    }
+
+    // =========================================================================
+    // أدوات مساعدة
+    // =========================================================================
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function getDueCards() {
+      const now = Date.now();
+      return appDB.cards.filter((c) => !c.nextReview || c.nextReview <= now);
+    }
+
+    function getDomainById(id) {
+      return appDB.domains.find((d) => d.id === id) || { id, name: "عام", icon: "📄" };
+    }
+
+    function getSourceById(id) {
+      return appDB.sources.find((s) => s.id === id);
+    }
+
+    function formatDate(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+      } catch {
+        return "";
+      }
+    }
+
+    // =========================================================================
+    // التنقل بين الشاشات والتبويبات
+    // =========================================================================
+    function switchView(viewId, activeTab = null) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.add("active");
+
+      if (activeTab) {
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === activeTab);
+        });
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function openTab(tab) {
+      if (tab === "home") {
+        renderHome();
+        switchView("home", "home");
+      } else if (tab === "domains") {
+        renderDomains();
+        switchView("domains", "domains");
+      } else if (tab === "add") {
+        populateDomainSelect();
+        switchView("add", "add");
+      } else if (tab === "review") {
+        startReviewSession();
+        switchView("review", "review");
+      }
+    }
+
+    // =========================================================================
+    // 1. عرض الرئيسية (ماذا الآن؟)
+    // =========================================================================
+    function renderHome() {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? "صباح الخير ☀️" : "مساء الخير 🌙";
+      document.getElementById("greetingText").textContent = greeting;
+
+      const dueCards = getDueCards();
+      document.getElementById("statDue").textContent = dueCards.length;
+      document.getElementById("statSources").textContent = appDB.sources.length;
+      document.getElementById("statCards").textContent = appDB.cards.length;
+
+      const priorityArea = document.getElementById("homePriorityArea");
+      if (dueCards.length > 0) {
+        priorityArea.innerHTML = `
+          <div class="priority-alert" id="goReviewNow">
+            <span>🔴 لديك ${dueCards.length} بطاقة مستحقة للمراجعة الآن</span>
+            <span>ابدأ ←</span>
+          </div>
+        `;
+        document.getElementById("goReviewNow").onclick = () => openTab("review");
+      } else {
+        priorityArea.innerHTML = `
+          <div class="priority-ok">
+            ✅ لا توجد بطاقات مستحقة اليوم. يمكنك التقدم في أحد مصادرك!
+          </div>
+        `;
+      }
+
+      const recentArea = document.getElementById("homeRecentSources");
+      const recent = [...appDB.sources]
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 3);
+
+      if (recent.length === 0) {
+        recentArea.innerHTML = `
+          <div class="card empty-state">
+            <div class="emoji">🌱</div>
+            <div>لم تضف أي مصدر بعد. اضغط على تبويب <strong>➕ أضف</strong> للبدء.</div>
+          </div>
+        `;
+        return;
+      }
+
+      recentArea.innerHTML = recent.map((src) => renderSourceCardHTML(src)).join("");
+      recentArea.querySelectorAll("[data-source-id]").forEach((el) => {
+        el.onclick = () => openSourceDetail(el.dataset.sourceId, "home");
+      });
+    }
+
+    function renderSourceCardHTML(src) {
+      const dom = getDomainById(src.domain);
+      const cardsCount = appDB.cards.filter((c) => c.sourceId === src.id).length;
+      const sumCount = appDB.summaries.filter((s) => s.sourceId === src.id).length;
+      return `
+        <div class="card clickable" data-source-id="${escapeHTML(src.id)}">
+          <div class="source-title">${escapeHTML(src.title)}</div>
+          <div class="source-meta">
+            <span class="badge">${dom.icon} ${escapeHTML(dom.name)}</span>
+            <span class="badge badge-muted">${escapeHTML(src.type)}</span>
+            ${src.fileId ? `<span class="badge badge-muted">📎 ملف</span>` : ""}
+            ${src.link ? `<span class="badge badge-muted">🔗 رابط</span>` : ""}
+            <span>• ${sumCount} ملخص</span>
+            <span>• ${cardsCount} بطاقة</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. عرض مجالاتي
+    // =========================================================================
+    function renderDomains() {
+      const list = document.getElementById("domainsList");
+      list.innerHTML = appDB.domains.map((d) => {
+        const count = appDB.sources.filter((s) => s.domain === d.id).length;
+        return `
+          <div class="card clickable domain-item" data-domain-id="${escapeHTML(d.id)}">
+            <div class="domain-info">
+              <div class="domain-icon">${d.icon}</div>
+              <div>${escapeHTML(d.name)}</div>
+            </div>
+            <span class="badge">${count} مصدر</span>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-domain-id]").forEach((el) => {
+        el.onclick = () => openDomainSources(el.dataset.domainId);
+      });
+    }
+
+    function openDomainSources(domainId) {
+      currentDomainId = domainId;
+      const dom = getDomainById(domainId);
+      document.getElementById("domainSourcesTitle").textContent = `${dom.icon} ${dom.name}`;
+
+      const list = document.getElementById("domainSourcesList");
+      const sources = appDB.sources
+        .filter((s) => s.domain === domainId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (sources.length === 0) {
+        list.innerHTML = `
+          <div class="card empty-state">
+            <div class="emoji">📭</div>
+            <div>لا توجد مصادر في هذا المجال بعد.</div>
+          </div>
+        `;
+      } else {
+        list.innerHTML = sources.map((src) => renderSourceCardHTML(src)).join("");
+        list.querySelectorAll("[data-source-id]").forEach((el) => {
+          el.onclick = () => openSourceDetail(el.dataset.sourceId, "domain-sources");
+        });
+      }
+
+      switchView("domain-sources", "domains");
+    }
+
+    // =========================================================================
+    // تفاصيل المصدر
+    // =========================================================================
+    function openSourceDetail(sourceId, parentView = "domains") {
+      currentSourceId = sourceId;
+      lastSourceParentView = parentView;
+      const src = getSourceById(sourceId);
+      if (!src) return;
+
+      const dom = getDomainById(src.domain);
+      document.getElementById("detailTitle").textContent = src.title;
+      document.getElementById("detailMeta").innerHTML = `
+        <span class="badge">${dom.icon} ${escapeHTML(dom.name)}</span>
+        <span class="badge badge-muted">${escapeHTML(src.type)}</span>
+        <span>${formatDate(src.createdAt)}</span>
+      `;
+
+      // أزرار فتح الملف أو الرابط
+      const actionBtns = document.getElementById("detailActionBtns");
+      let btnsHTML = "";
+      if (src.fileId) {
+        btnsHTML += `<button class="btn btn-primary" id="btnOpenFile">📖 فتح الملف (${escapeHTML(src.fileName || "ملف")})</button>`;
+      }
+      if (src.link) {
+        btnsHTML += `<button class="btn btn-secondary" id="btnOpenLink">🔗 فتح الرابط</button>`;
+      }
+      actionBtns.innerHTML = btnsHTML;
+
+      if (src.fileId) {
+        document.getElementById("btnOpenFile").onclick = () => openStoredFile(src.fileId);
+      }
+      if (src.link) {
+        document.getElementById("btnOpenLink").onclick = () => window.open(src.link, "_blank", "noopener,noreferrer");
+      }
+
+      // إخفاء النماذج الفرعية
+      document.getElementById("summaryFormArea").classList.add("hidden");
+      document.getElementById("cardFormArea").classList.add("hidden");
+      document.getElementById("batchFormArea").classList.add("hidden");
+
+      renderSourceSummaries(sourceId);
+      renderSourceCards(sourceId);
+      switchView("source-detail", "domains");
+    }
+
+    async function openStoredFile(fileId) {
+      try {
+        const record = await idbGet(fileId);
+        if (!record || !record.data) {
+          showToast("الملف غير موجود في الذاكرة المحلية");
+          return;
+        }
+        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+        const blob = record.data instanceof Blob
+          ? record.data
+          : new Blob([record.data], { type: record.type || "application/octet-stream" });
+        currentBlobUrl = URL.createObjectURL(blob);
+        window.open(currentBlobUrl, "_blank");
+      } catch (err) {
+        showToast("تعذر فتح الملف");
+        console.error(err);
+      }
+    }
+
+    function renderSourceSummaries(sourceId) {
+      const container = document.getElementById("detailSummariesList");
+      const items = appDB.summaries
+        .filter((s) => s.sourceId === sourceId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="hint">لا توجد ملخصات مضافة لهذا المصدر بعد.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map((s) => `
+        <div class="summary-item">
+          <div>${escapeHTML(s.content)}</div>
+          <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--text-muted);">
+            <span>${formatDate(s.createdAt)}</span>
+            <button class="btn btn-outline btn-sm" data-del-summary="${escapeHTML(s.id)}" style="padding:4px 8px; font-size:0.75rem;">حذف</button>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-del-summary]").forEach((btn) => {
+        btn.onclick = async () => {
+          appDB.summaries = appDB.summaries.filter((s) => s.id !== btn.dataset.delSummary);
+          await saveDB();
+          renderSourceSummaries(sourceId);
+          showToast("تم حذف الملخص");
+        };
+      });
+    }
+
+    function renderSourceCards(sourceId) {
+      const container = document.getElementById("detailCardsList");
+      const items = appDB.cards.filter((c) => c.sourceId === sourceId);
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="hint">لا توجد بطاقات مراجعة لهذا المصدر بعد.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map((c) => `
+        <div class="card-preview">
+          <div class="q">س: ${escapeHTML(c.question)}</div>
+          <div class="a">ج: ${escapeHTML(c.answer)}</div>
+          <div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:var(--text-muted);">
+            <span>📦 صندوق ${c.box || 1}</span>
+            <button class="btn btn-outline btn-sm" data-del-card="${escapeHTML(c.id)}" style="padding:3px 8px; font-size:0.74rem;">حذف</button>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-del-card]").forEach((btn) => {
+        btn.onclick = async () => {
+          appDB.cards = appDB.cards.filter((c) => c.id !== btn.dataset.delCard);
+          await saveDB();
+          renderSourceCards(sourceId);
+          showToast("تم حذف البطاقة");
+        };
+      });
+    }
+
+    // استخراج البطاقات من نص أو JSON
+    function parseBatchCards(rawText) {
+      const text = rawText.trim();
+      if (!text) return [];
+
+      // محاولة التحليل كـ JSON أولاً
+      if (text.startsWith("{") || text.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(text);
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed.questions)
+              ? parsed.questions
+              : Array.isArray(parsed.cards)
+                ? parsed.cards
+                : [];
+          return arr
+            .map((item) => ({
+              question: String(item.question || item.q || "").trim(),
+              answer: String(item.answer || item.a || "").trim()
+            }))
+            .filter((item) => item.question && item.answer);
+        } catch (e) {
+          // نتابع للتحليل النصي إن فشل JSON
+        }
+      }
+
+      // التحليل النصي بصيغة "س: ... \n ج: ..." مفصولة بسطر فارغ
+      const blocks = text.split(/\n\s*\n+/);
+      const result = [];
+      for (const block of blocks) {
+        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+        let q = "";
+        let a = "";
+        let mode = "";
+
+        for (const line of lines) {
+          if (/^(س\s*[:：\-]|Q\s*[:：\-])/i.test(line)) {
+            mode = "q";
+            q += (q ? "\n" : "") + line.replace(/^(س\s*[:：\-]|Q\s*[:：\-])\s*/i, "");
+          } else if (/^(ج\s*[:：\-]|A\s*[:：\-])/i.test(line)) {
+            mode = "a";
+            a += (a ? "\n" : "") + line.replace(/^(ج\s*[:：\-]|A\s*[:：\-])\s*/i, "");
+          } else if (mode === "q") {
+            q += "\n" + line;
+          } else if (mode === "a") {
+            a += "\n" + line;
+          }
+        }
+
+        if (q.trim() && a.trim()) {
+          result.push({ question: q.trim(), answer: a.trim() });
+        }
+      }
+      return result;
+    }
+
+    // =========================================================================
+    // 3. إضافة مصدر جديد
+    // =========================================================================
+    function populateDomainSelect() {
+      const sel = document.getElementById("srcDomain");
+      sel.innerHTML = appDB.domains
+        .map((d) => `<option value="${escapeHTML(d.id)}">${d.icon} ${escapeHTML(d.name)}</option>`)
+        .join("");
+    }
+
+    async function handleAddSource(e) {
+      e.preventDefault();
+      const title = document.getElementById("srcTitle").value.trim();
+      const domain = document.getElementById("srcDomain").value;
+      const type = document.getElementById("srcType").value;
+      const link = document.getElementById("srcLink").value.trim();
+      const fileInput = document.getElementById("srcFile");
+      const file = fileInput.files && fileInput.files[0];
+
+      if (!title) {
+        showToast("يرجى إدخال عنوان المصدر");
+        return;
+      }
+
+      let fileId = null;
+      let fileName = null;
+
+      if (file) {
+        if (file.size > MAX_FILE_BYTES) {
+          showToast("حجم الملف يتجاوز الحد الأقصى (50MB)");
+          return;
+        }
+        fileId = `file_${Date.now()}`;
+        fileName = file.name;
+        await idbSet(fileId, {
+          data: file,
+          type: file.type || "application/octet-stream",
+          name: file.name
+        });
+      }
+
+      const newSource = {
+        id: uid("src"),
+        title,
+        domain,
+        type,
+        status: "قيد الدراسة",
+        createdAt: Date.now(),
+        ...(fileId ? { fileId, fileName } : {}),
+        ...(link ? { link } : {})
+      };
+
+      appDB.sources.push(newSource);
       await saveDB();
-      alert(`✅ تم استخراج ${added} بطاقة`);
-      openSource(currentSourceId);
-      return;
-    }
-  } catch(e) { /* ليس JSON، نجرب صيغة نصية */ }
 
-  // صيغة نصية: س: ... / ج: ...
-  const blocks = text.split(/\n\s*\n/);
-  blocks.forEach(block => {
-    const qMatch = block.match(/س\s*[:：]\s*(.+?)(?=\n\s*ج\s*[:：]|$)/s);
-    const aMatch = block.match(/ج\s*[:：]\s*(.+)/s);
-    if (qMatch && aMatch) {
-      const q = qMatch[1].trim();
-      const a = aMatch[1].trim();
-      if (q && a) {
-        db.cards.push({ id: Date.now() + Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-        added++;
+      document.getElementById("addSourceForm").reset();
+      showToast("تم حفظ المصدر بنجاح ✅");
+      openSourceDetail(newSource.id, "home");
+    }
+
+    // =========================================================================
+    // 4. نظام المراجعة (Leitner Boxes - 5 صناديق)
+    // =========================================================================
+    function startReviewSession() {
+      reviewQueue = getDueCards();
+      showNextReviewCard();
+    }
+
+    function showNextReviewCard() {
+      const counter = document.getElementById("reviewCounter");
+      const container = document.getElementById("reviewContainer");
+      counter.textContent = `${reviewQueue.length} متبقية`;
+
+      if (reviewQueue.length === 0) {
+        currentReviewCard = null;
+        container.innerHTML = `
+          <div class="card empty-state">
+            <div class="emoji">🎉</div>
+            <div style="font-size:1.1rem; font-weight:700; color:var(--primary); margin-bottom:6px;">أتممت مراجعتك لليوم!</div>
+            <div>جميع البطاقات المستحقة تمت مراجعتها. عد غداً لمواصلة التقدم.</div>
+          </div>
+        `;
+        return;
+      }
+
+      currentReviewCard = reviewQueue[0];
+      const src = getSourceById(currentReviewCard.sourceId);
+      const box = Math.min(5, Math.max(1, Number(currentReviewCard.box) || 1));
+
+      container.innerHTML = `
+        <div class="card review-card">
+          <div class="review-source">📚 ${escapeHTML(src ? src.title : "مصدر")}</div>
+          <div class="review-box-badge">صندوق لايتنر ${box} / 5 (المراجعة القادمة: ${LEITNER_INTERVALS_DAYS[box]} يوم)</div>
+          <div class="review-question">${escapeHTML(currentReviewCard.question)}</div>
+
+          <div id="answerSection" class="hidden">
+            <div class="review-answer">${escapeHTML(currentReviewCard.answer)}</div>
+            <div class="btn-row">
+              <button class="btn btn-danger" id="btnForgot">😰 نسيت (صندوق 1)</button>
+              <button class="btn btn-success" id="btnMastered">😌 متقن (التالي)</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btnShowAnswer">أظهر الجواب</button>
+        </div>
+      `;
+
+      document.getElementById("btnShowAnswer").onclick = () => {
+        document.getElementById("btnShowAnswer").classList.add("hidden");
+        document.getElementById("answerSection").classList.remove("hidden");
+      };
+
+      document.getElementById("btnForgot").onclick = () => rateCurrentCard(false);
+      document.getElementById("btnMastered").onclick = () => rateCurrentCard(true);
+    }
+
+    async function rateCurrentCard(mastered) {
+      if (!currentReviewCard) return;
+      const card = appDB.cards.find((c) => c.id === currentReviewCard.id);
+      if (card) {
+        const currentBox = Math.min(5, Math.max(1, Number(card.box) || 1));
+        const newBox = mastered ? Math.min(5, currentBox + 1) : 1;
+        const days = LEITNER_INTERVALS_DAYS[newBox];
+        card.box = newBox;
+        card.nextReview = Date.now() + days * 24 * 60 * 60 * 1000;
+        await saveDB();
+      }
+      reviewQueue.shift();
+      showNextReviewCard();
+    }
+
+    // =========================================================================
+    // تصدير واستيراد البيانات (JSON بدون ملفات Blob)
+    // =========================================================================
+    function exportDataJSON() {
+      const jsonStr = JSON.stringify(appDB, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `rafiq-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير النسخة الاحتياطية (JSON)");
+    }
+
+    function importDataJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object") throw new Error("صيغة غير صالحة");
+          appDB = {
+            domains: Array.isArray(parsed.domains) && parsed.domains.length ? parsed.domains : DEFAULT_DOMAINS.slice(),
+            sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+            summaries: Array.isArray(parsed.summaries) ? parsed.summaries : [],
+            cards: Array.isArray(parsed.cards) ? parsed.cards : []
+          };
+          await saveDB();
+          showToast("تم استيراد البيانات بنجاح ✅");
+          openTab("home");
+        } catch (err) {
+          showToast("ملف JSON غير صالح");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // ربط الأحداث وتهيئة التطبيق
+    // =========================================================================
+    function bindEvents() {
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => openTab(btn.dataset.tab));
+      });
+
+      document.getElementById("btnBackToDomains").onclick = () => openTab("domains");
+      document.getElementById("btnBackFromSource").onclick = () => {
+        if (lastSourceParentView === "domain-sources" && currentDomainId) {
+          openDomainSources(currentDomainId);
+        } else {
+          openTab("home");
+        }
+      };
+
+      document.getElementById("addSourceForm").addEventListener("submit", handleAddSource);
+
+      // نماذج الملخص
+      document.getElementById("btnToggleSummaryForm").onclick = () => {
+        document.getElementById("summaryFormArea").classList.toggle("hidden");
+      };
+      document.getElementById("btnCancelSummary").onclick = () => {
+        document.getElementById("summaryFormArea").classList.add("hidden");
+      };
+      document.getElementById("btnSaveSummary").onclick = async () => {
+        const content = document.getElementById("summaryInput").value.trim();
+        if (!content) return showToast("اكتب نص الملخص أولاً");
+        appDB.summaries.push({
+          id: uid("sum"),
+          sourceId: currentSourceId,
+          content,
+          createdAt: Date.now()
+        });
+        await saveDB();
+        document.getElementById("summaryInput").value = "";
+        document.getElementById("summaryFormArea").classList.add("hidden");
+        renderSourceSummaries(currentSourceId);
+        showToast("تم حفظ الملخص");
+      };
+
+      // نماذج البطاقة الواحدة
+      document.getElementById("btnToggleCardForm").onclick = () => {
+        document.getElementById("batchFormArea").classList.add("hidden");
+        document.getElementById("cardFormArea").classList.toggle("hidden");
+      };
+      document.getElementById("btnCancelCard").onclick = () => {
+        document.getElementById("cardFormArea").classList.add("hidden");
+      };
+      document.getElementById("btnSaveCard").onclick = async () => {
+        const question = document.getElementById("cardQuestion").value.trim();
+        const answer = document.getElementById("cardAnswer").value.trim();
+        if (!question || !answer) return showToast("يرجى إدخال السؤال والجواب");
+        appDB.cards.push({
+          id: uid("card"),
+          sourceId: currentSourceId,
+          question,
+          answer,
+          box: 1,
+          nextReview: Date.now()
+        });
+        await saveDB();
+        document.getElementById("cardQuestion").value = "";
+        document.getElementById("cardAnswer").value = "";
+        document.getElementById("cardFormArea").classList.add("hidden");
+        renderSourceCards(currentSourceId);
+        showToast("تمت إضافة البطاقة");
+      };
+
+      // نماذج الدفعة الواحدة
+      document.getElementById("btnToggleBatchForm").onclick = () => {
+        document.getElementById("cardFormArea").classList.add("hidden");
+        document.getElementById("batchFormArea").classList.toggle("hidden");
+      };
+      document.getElementById("btnCancelBatch").onclick = () => {
+        document.getElementById("batchFormArea").classList.add("hidden");
+      };
+      document.getElementById("btnSaveBatch").onclick = async () => {
+        const raw = document.getElementById("batchInput").value;
+        const parsed = parseBatchCards(raw);
+        if (parsed.length === 0) {
+          showToast("لم يُعثر على بطاقات صالحة. تحقق من الصيغة.");
+          return;
+        }
+        const now = Date.now();
+        for (const item of parsed) {
+          appDB.cards.push({
+            id: uid("card"),
+            sourceId: currentSourceId,
+            question: item.question,
+            answer: item.answer,
+            box: 1,
+            nextReview: now
+          });
+        }
+        await saveDB();
+        document.getElementById("batchInput").value = "";
+        document.getElementById("batchFormArea").classList.add("hidden");
+        renderSourceCards(currentSourceId);
+        showToast(`تمت إضافة ${parsed.length} بطاقة بنجاح ✅`);
+      };
+
+      // حذف المصدر
+      document.getElementById("btnDeleteSource").onclick = async () => {
+        const src = getSourceById(currentSourceId);
+        if (!src) return;
+        if (!confirm(`هل تريد حذف "${src.title}" وجميع ملخصاته وبطاقاته؟`)) return;
+        if (src.fileId) await idbDelete(src.fileId);
+        appDB.sources = appDB.sources.filter((s) => s.id !== currentSourceId);
+        appDB.summaries = appDB.summaries.filter((s) => s.sourceId !== currentSourceId);
+        appDB.cards = appDB.cards.filter((c) => c.sourceId !== currentSourceId);
+        await saveDB();
+        showToast("تم حذف المصدر");
+        openTab("domains");
+      };
+
+      // تصدير واستيراد
+      document.getElementById("btnExport").onclick = exportDataJSON;
+      document.getElementById("btnImport").onclick = () => document.getElementById("importInput").click();
+      document.getElementById("importInput").addEventListener("change", (e) => {
+        importDataJSON(e.target.files[0]);
+        e.target.value = "";
+      });
+    }
+
+    // تسجيل Service Worker
+    function registerServiceWorker() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./service-worker.js").catch((err) => {
+          console.warn("SW registration skipped:", err);
+        });
       }
     }
-  });
 
-  if (added === 0) return alert('لم يتم العثور على بطاقات. تأكد من الصيغة: "س: ..." ثم سطر "ج: ..."');
-  await saveDB();
-  alert(`✅ تم استخراج ${added} بطاقة`);
-  openSource(currentSourceId);
-}
-
-// ==================== المراجعة ====================
-let reviewQueue = [], reviewIndex = 0;
-function renderReview() {
-  const today = new Date().toISOString().split('T')[0];
-  reviewQueue = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
-  reviewIndex = 0;
-  const container = document.getElementById('reviewContent');
-  if (reviewQueue.length === 0) { container.innerHTML = `<div class="empty"><div class="big">🎉</div><p>لا توجد بطاقات مستحقة</p></div>`; return; }
-  showReviewCard();
-}
-function showReviewCard() {
-  const container = document.getElementById('reviewContent');
-  if (reviewIndex >= reviewQueue.length) {
-    container.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderReview()" style="margin-top:12px;">إعادة</button></div>`; return;
-  }
-  const card = reviewQueue[reviewIndex];
-  container.innerHTML = `
-    <div class="card" style="cursor:default;">
-      <div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div>
-      <h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3>
-      <div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div>
-      <div id="reviewActions" style="margin-top:12px;"><button class="btn full" onclick="showAnswer()">أظهر الجواب</button></div>
-    </div>`;
-}
-function showAnswer() {
-  document.getElementById('answerBox').style.display = 'block';
-  document.getElementById('reviewActions').innerHTML = `
-    <button class="btn full gray" onclick="rateCard(0)" style="margin-bottom:8px;">😰 نسيت</button>
-    <button class="btn full" onclick="rateCard(1)">😌 متقن</button>`;
-}
-async function rateCard(rating) {
-  const card = reviewQueue[reviewIndex];
-  const dbCard = db.cards.find(c => c.id === card.id);
-  const days = [1, 3, 7, 14, 30];
-  const today = new Date();
-  if (rating === 0) dbCard.box = 1; else dbCard.box = Math.min((dbCard.box || 1) + 1, 5);
-  today.setDate(today.getDate() + days[dbCard.box - 1]);
-  dbCard.nextReview = today.toISOString().split('T')[0];
-  await saveDB(); reviewIndex++; showReviewCard();
-}
-
-// ==================== إضافة مصدر ====================
-async function addSource() {
-  const title = document.getElementById('newTitle').value.trim();
-  if (!title) return alert('اكتب عنواناً');
-  const fileInput = document.getElementById('newFile');
-  const link = document.getElementById('newLink').value.trim();
-  const src = {
-    id: Date.now(),
-    title,
-    domain: document.getElementById('newDomain').value,
-    type: document.getElementById('newType').value,
-    status: 'studying',
-    createdAt: new Date().toISOString()
-  };
-
-  if (fileInput.files.length > 0) {
-    const file = fileInput.files[0];
-    if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB. استخدم رابطاً بدلاً من ذلك.');
-    const buffer = await file.arrayBuffer();
-    const fileId = 'file_' + Date.now();
-    await setData(fileId, { data: buffer, type: file.type, name: file.name });
-    src.fileId = fileId;
-    src.fileName = file.name;
-  }
-  if (link) src.link = link;
-
-  db.sources.push(src);
-  await saveDB();
-  document.getElementById('newTitle').value = '';
-  document.getElementById('newLink').value = '';
-  fileInput.value = '';
-  alert('✅ تم الحفظ');
-  currentView = 'domains-main';
-  switchScreen('domains');
-}
-
-// ==================== التصدير والاستيراد ====================
-function exportData() {
-  const blob = new Blob([JSON.stringify(db, null, 2)], {type: 'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json';
-  a.click();
-}
-function importData(event) {
-  const file = event.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (data.domains && data.sources) {
-        db = data; await saveDB(); alert('✅ تم الاستيراد');
-        currentView = 'domains-main'; renderNow(); renderDomains();
-      } else alert('❌ ملف غير صالح');
-    } catch(err) { alert('❌ خطأ في القراءة'); }
-  };
-  reader.readAsText(file);
-}
-
-// ==================== البدء ====================
-(async () => {
-  await loadDB();
-  renderNow();
-})();
- // تسجيل Service Worker (لعمل التطبيق بدون إنترنت)
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('service-worker.js').catch((e) => {
-    console.log('SW registration failed:', e);
-  });
-}
-</script>
+    // بدء التشغيل
+    (async function boot() {
+      try {
+        await initDatabase();
+        bindEvents();
+        populateDomainSelect();
+        renderHome();
+        registerServiceWorker();
+      } catch (err) {
+        console.error("Boot error:", err);
+        showToast("حدث خطأ أثناء تهيئة قاعدة البيانات المحلية");
+      }
+    })();
+  </script>
 </body>
 </html>
