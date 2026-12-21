@@ -1,130 +1,26 @@
-function normalizeTitle(str) {
-  return String(str || "")
-    .normalize("NFKC")
-    .replace(/[\u064B-\u065F\u0670]/g, "") // إزالة التشكيل
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .replace(/[\s\-–—_:|/\\()[\]]+/g, " ")
-    .replace(/\b(ج|جزء|مجلد|المجلد|رقم|٧|7)\b\s*\d*$/gu, "")
-    .trim()
-    .toLowerCase();
-}
-
-function getSourceAttachments(src) {
-  const list = Array.isArray(src.attachments) ? src.attachments.slice() : [];
-  if (src.fileId && !list.some((a) => a.fileId === src.fileId)) {
-    list.unshift({
-      fileId: src.fileId,
-      fileName: src.fileName || "ملف مرفق",
-      type: "application/octet-stream",
-      addedAt: src.createdAt || Date.now()
-    });
-  }
-  return list;
-}
-
-function findMatchingSource(domainId, title) {
-  const norm = normalizeTitle(title);
-  if (!norm) return null;
-  return appDB.sources.find(
-    (s) => s.domain === domainId && normalizeTitle(s.title) === norm
-  ) || null;
-}
-
-// استبدل منطق الحفظ في handleAddSource بهذا الجزء:
-async function handleAddSourceMerged(e) {
-  e.preventDefault();
-  const title = document.getElementById("srcTitle").value.trim();
-  const domain = document.getElementById("srcDomain").value;
-  const type = document.getElementById("srcType").value;
-  const link = document.getElementById("srcLink").value.trim();
-  const file = document.getElementById("srcFile").files?.[0];
-  if (!title) return showToast("يرجى إدخال عنوان المصدر");
-
-  let attachment = null;
-  if (file) {
-    if (file.size > MAX_FILE_BYTES) return showToast("حجم الملف يتجاوز 50MB");
-    const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    await idbSet(fileId, {
-      data: file,
-      type: file.type || "application/octet-stream",
-      name: file.name
-    });
-    attachment = { fileId, fileName: file.name, type: file.type || "application/octet-stream", addedAt: Date.now() };
-  }
-
-  const existing = findMatchingSource(domain, title);
-  if (existing) {
-    existing.attachments = getSourceAttachments(existing);
-    if (attachment) {
-      existing.attachments.push(attachment);
-      existing.fileId = existing.fileId || attachment.fileId;
-      existing.fileName = existing.fileName || attachment.fileName;
+{
+  "name": "رفيق — مركز القيادة الشخصي",
+  "short_name": "رفيق",
+  "description": "مركز القيادة الشخصي لطالب العلم والمهندس والمتعلم الذاتي — يعمل بدون إنترنت",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f5f7fa",
+  "theme_color": "#0d7a5f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
-    if (link && !existing.link) existing.link = link;
-    if (existing.status === "لم يبدأ") existing.status = "قيد الدراسة";
-    await saveDB();
-    document.getElementById("addSourceForm").reset();
-    showToast(`تمت إضافة الملف إلى المصدر القائم: "${existing.title}" ✅`);
-    openSourceDetail(existing.id, "home");
-    return;
-  }
-
-  const newSource = {
-    id: uid("src"),
-    title,
-    domain,
-    type,
-    status: "لم يبدأ",
-    createdAt: Date.now(),
-    attachments: attachment ? [attachment] : [],
-    ...(attachment ? { fileId: attachment.fileId, fileName: attachment.fileName } : {}),
-    ...(link ? { link } : {})
-  };
-  appDB.sources.push(newSource);
-  await saveDB();
-  document.getElementById("addSourceForm").reset();
-  showToast("تم حفظ المصدر ✅");
-  openSourceDetail(newSource.id, "home");
-}
-
-// دالة لدمج التكرارات الحالية (مثل "الدرر" و"الدرر ٧") دون فقدان الملخصات أو البطاقات
-async function mergeDuplicateSources() {
-  const groups = new Map();
-  const sorted = [...appDB.sources].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  let mergedCount = 0;
-
-  for (const src of sorted) {
-    const key = `${src.domain}::${normalizeTitle(src.title)}`;
-    if (!groups.has(key)) {
-      src.attachments = getSourceAttachments(src);
-      groups.set(key, src);
-      continue;
-    }
-    const keeper = groups.get(key);
-    keeper.attachments = getSourceAttachments(keeper);
-    for (const att of getSourceAttachments(src)) {
-      if (!keeper.attachments.some((x) => x.fileId === att.fileId)) {
-        keeper.attachments.push(att);
-      }
-    }
-    if (!keeper.fileId && src.fileId) {
-      keeper.fileId = src.fileId;
-      keeper.fileName = src.fileName;
-    }
-    if (!keeper.link && src.link) keeper.link = src.link;
-
-    appDB.summaries.forEach((s) => { if (s.sourceId === src.id) s.sourceId = keeper.id; });
-    appDB.cards.forEach((c) => { if (c.sourceId === src.id) c.sourceId = keeper.id; });
-    appDB.sources = appDB.sources.filter((s) => s.id !== src.id);
-    mergedCount++;
-  }
-
-  if (mergedCount > 0) {
-    await saveDB();
-    showToast(`تم دمج ${mergedCount} مصدر مكرر بنجاح ✅`);
-  } else {
-    showToast("لا توجد مصادر مكررة للدمج");
-  }
+  ]
 }
