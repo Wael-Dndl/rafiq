@@ -341,6 +341,19 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .btn-row > .btn { flex: 1 1 140px; }
 
+    .attachment-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+
     .review-card { padding: 22px 18px; text-align: center; }
     .review-source { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; }
 
@@ -498,7 +511,10 @@
 
     <!-- 2. مجالاتي -->
     <section id="view-domains" class="view">
-      <div class="section-title" style="margin-top:0;">مجالاتي العلمية والعملية</div>
+      <div class="section-title" style="margin-top:0;">
+        <span>مجالاتي العلمية والعملية</span>
+        <button class="btn btn-outline btn-sm" id="btnMergeDuplicates" type="button">🔗 دمج المكررات</button>
+      </div>
       <div id="domainsList"></div>
     </section>
 
@@ -547,6 +563,8 @@
         </div>
 
         <div class="btn-row" id="detailActionBtns"></div>
+        <input type="file" id="attachMoreFileInput" accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" class="hidden" />
+        <div id="detailAttachmentsList" style="margin-top:10px;"></div>
       </div>
 
       <div class="card">
@@ -613,7 +631,7 @@
         <form id="addSourceForm">
           <div class="form-group">
             <label for="srcTitle">عنوان المصدر *</label>
-            <input type="text" id="srcTitle" required placeholder="مثال: القواعد المثلى، دوائر الترانزستور..." />
+            <input type="text" id="srcTitle" required placeholder="مثال: الدرر، القواعد المثلى..." />
           </div>
           <div class="form-group">
             <label for="srcDomain">المجال *</label>
@@ -632,7 +650,7 @@
           <div class="form-group">
             <label for="srcFile">إرفاق ملف (PDF / Word / TXT) — اختياري</label>
             <input type="file" id="srcFile" accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" />
-            <div class="hint">يُحفظ محلياً في IndexedDB (الحد الأقصى 50MB) ولا يدخل في تصدير JSON.</div>
+            <div class="hint">إذا كان الكتاب موجوداً بنفس المجال، يُضاف الملف إليه تلقائياً دون تكرار.</div>
           </div>
           <div class="form-group">
             <label for="srcLink">أو رابط URL بديل — اختياري</label>
@@ -743,14 +761,9 @@
         try {
           const tx = idb.transaction(STORE_NAME, "readonly");
           const req = tx.objectStore(STORE_NAME).getAllKeys();
-          req.onsuccess = () => {
-            const keys = req.result || [];
-            resolve(keys.filter((k) => String(k).startsWith("file_")).length);
-          };
+          req.onsuccess = () => resolve((req.result || []).filter((k) => String(k).startsWith("file_")).length);
           req.onerror = () => resolve(0);
-        } catch {
-          resolve(0);
-        }
+        } catch { resolve(0); }
       });
     }
 
@@ -802,6 +815,72 @@
       el._t = setTimeout(() => el.classList.remove("show"), 2800);
     }
 
+    function normalizeTitle(str) {
+      return String(str || "")
+        .normalize("NFKC")
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[\s\-–—_:|/\\()[\]]+/g, " ")
+        .replace(/\b(ج|جزء|مجلد|المجلد|رقم|٧|7)\b\s*\d*$/gu, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function getSourceAttachments(src) {
+      const list = Array.isArray(src.attachments) ? src.attachments.slice() : [];
+      if (src.fileId && !list.some((a) => a.fileId === src.fileId)) {
+        list.unshift({
+          fileId: src.fileId,
+          fileName: src.fileName || "ملف مرفق",
+          type: "application/octet-stream",
+          addedAt: src.createdAt || Date.now()
+        });
+      }
+      return list;
+    }
+
+    function findMatchingSource(domainId, title) {
+      const norm = normalizeTitle(title);
+      if (!norm) return null;
+      return appDB.sources.find((s) => s.domain === domainId && normalizeTitle(s.title) === norm) || null;
+    }
+
+    async function mergeDuplicateSources() {
+      const groups = new Map();
+      const sorted = [...appDB.sources].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      let mergedCount = 0;
+
+      for (const src of sorted) {
+        const key = `${src.domain}::${normalizeTitle(src.title)}`;
+        if (!groups.has(key)) {
+          src.attachments = getSourceAttachments(src);
+          groups.set(key, src);
+          continue;
+        }
+        const keeper = groups.get(key);
+        keeper.attachments = getSourceAttachments(keeper);
+        for (const att of getSourceAttachments(src)) {
+          if (!keeper.attachments.some((x) => x.fileId === att.fileId)) keeper.attachments.push(att);
+        }
+        if (!keeper.fileId && src.fileId) { keeper.fileId = src.fileId; keeper.fileName = src.fileName; }
+        if (!keeper.link && src.link) keeper.link = src.link;
+        appDB.summaries.forEach((s) => { if (s.sourceId === src.id) s.sourceId = keeper.id; });
+        appDB.cards.forEach((c) => { if (c.sourceId === src.id) c.sourceId = keeper.id; });
+        appDB.sources = appDB.sources.filter((s) => s.id !== src.id);
+        mergedCount++;
+      }
+
+      if (mergedCount > 0) {
+        await saveDB();
+        showToast(`تم دمج ${mergedCount} مصدر مكرر ✅`);
+        renderDomains();
+      } else {
+        showToast("لا توجد مصادر مكررة للدمج");
+      }
+    }
+
     function getDueCards(domainId = "all") {
       const now = Date.now();
       return appDB.cards.filter((c) => {
@@ -820,8 +899,7 @@
       const statusScore = STATUS_WEIGHT[src.status] ?? 35;
       const hasSummary = appDB.summaries.some((s) => s.sourceId === src.id);
       const hasCards = appDB.cards.some((c) => c.sourceId === src.id);
-      const extra = (hasSummary ? 15 : 0) + (hasCards ? 15 : 0);
-      return Math.min(100, Math.round(statusScore * 0.7 + extra));
+      return Math.min(100, Math.round(statusScore * 0.7 + (hasSummary ? 15 : 0) + (hasCards ? 15 : 0)));
     }
 
     function computePriorityScore(src, domainUsageMap) {
@@ -831,18 +909,19 @@
       const hasSummary = appDB.summaries.some((s) => s.sourceId === src.id);
       const hasCards = srcCards.length > 0;
       const status = src.status || "قيد الدراسة";
+      const hasFiles = getSourceAttachments(src).length > 0;
 
       let score = 0;
       let reason = "متابعة منتظمة";
       if (dueCount > 0) { score += dueCount * 35; reason = `${dueCount} بطاقة متأخرة`; }
-      if (src.fileId && status === "لم يبدأ") { score += 28; reason = "ملف جاهز لم يبدأ"; }
+      if (hasFiles && status === "لم يبدأ") { score += 28; reason = "ملف جاهز لم يبدأ"; }
       if (!hasSummary) { score += 18; reason = "يحتاج تلخيصاً"; }
       if (!hasCards) { score += 15; reason = "يحتاج بطاقات تثبيت"; }
       if (status === "قيد الدراسة") score += 12;
 
       const domainLoad = domainUsageMap[src.domain] || 0;
       score += Math.max(0, 12 - domainLoad * 3);
-      return { score, reason, hasSummary, hasCards, dueCount };
+      return { score, reason, hasSummary, hasCards };
     }
 
     function switchView(viewId, activeTab = null) {
@@ -877,36 +956,29 @@
       `;
 
       const latestFileSource = [...appDB.sources]
-        .filter((s) => s.fileId)
+        .filter((s) => getSourceAttachments(s).length > 0)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
 
       const priorityArea = document.getElementById("homePriorityArea");
-      let topBarHTML = "";
-      if (dueCards.length > 0) {
-        topBarHTML += `
-          <div class="priority-alert" id="goReviewNow">
-            <span>🔴 لديك ${dueCards.length} بطاقة مستحقة للمراجعة الآن</span>
-            <span>ابدأ ←</span>
-          </div>
-        `;
-      } else {
-        topBarHTML += `<div class="priority-ok">✅ لا توجد بطاقات متأخرة اليوم؛ ركّز على تلخيص مصدر أو تثبيته.</div>`;
-      }
+      let topBarHTML = dueCards.length > 0
+        ? `<div class="priority-alert" id="goReviewNow"><span>🔴 لديك ${dueCards.length} بطاقة مستحقة للمراجعة الآن</span><span>ابدأ ←</span></div>`
+        : `<div class="priority-ok">✅ لا توجد بطاقات متأخرة اليوم؛ ركّز على تلخيص مصدر أو تثبيته.</div>`;
 
       if (latestFileSource) {
+        const lastAtt = getSourceAttachments(latestFileSource).slice(-1)[0];
         topBarHTML += `
           <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-            <div style="font-size:0.86rem;">
-              <strong>آخر ملف:</strong> ${escapeHTML(latestFileSource.title)}
-            </div>
+            <div style="font-size:0.86rem;"><strong>آخر ملف:</strong> ${escapeHTML(latestFileSource.title)}</div>
             <button class="btn btn-secondary btn-sm" id="btnQuickOpenFile">📖 فتح</button>
           </div>
         `;
+        priorityArea.innerHTML = topBarHTML;
+        document.getElementById("btnQuickOpenFile")?.addEventListener("click", () => openStoredFile(lastAtt.fileId));
+      } else {
+        priorityArea.innerHTML = topBarHTML;
       }
-      priorityArea.innerHTML = topBarHTML;
 
       document.getElementById("goReviewNow")?.addEventListener("click", () => openTab("review"));
-      document.getElementById("btnQuickOpenFile")?.addEventListener("click", () => openStoredFile(latestFileSource.fileId));
 
       const domainUsage = {};
       appDB.sources.forEach((s) => { if (s.status === "قيد الدراسة") domainUsage[s.domain] = (domainUsage[s.domain] || 0) + 1; });
@@ -917,21 +989,19 @@
         .slice(0, 4);
 
       const listEl = document.getElementById("homePrioritySources");
-      if (ranked.length === 0) {
+      if (!ranked.length) {
         listEl.innerHTML = `<div class="card empty-state"><div class="emoji">🌱</div><div>أضف أول مصدر من تبويب <strong>➕ أضف</strong> ليبدأ المحرك بترتيب أولوياتك.</div></div>`;
         return;
       }
-
       listEl.innerHTML = ranked.map(({ src, meta }) => renderSourceCardHTML(src, meta.reason, !meta.hasSummary || !meta.hasCards)).join("");
-      listEl.querySelectorAll("[data-source-id]").forEach((el) => {
-        el.onclick = () => openSourceDetail(el.dataset.sourceId, "home");
-      });
+      listEl.querySelectorAll("[data-source-id]").forEach((el) => { el.onclick = () => openSourceDetail(el.dataset.sourceId, "home"); });
     }
 
     function renderSourceCardHTML(src, reasonText = "", needsAttention = false) {
       const dom = getDomainById(src.domain);
       const progress = computeSourceProgress(src);
       const status = src.status || "قيد الدراسة";
+      const attCount = getSourceAttachments(src).length;
       return `
         <div class="card clickable" data-source-id="${escapeHTML(src.id)}">
           <div class="source-title">${escapeHTML(src.title)}</div>
@@ -940,7 +1010,7 @@
             <span class="badge badge-muted">${escapeHTML(src.type)}</span>
             <span class="badge badge-muted">${escapeHTML(status)}</span>
             ${reasonText ? `<span class="badge ${needsAttention ? "badge-warning" : "badge-muted"}">${escapeHTML(reasonText)}</span>` : ""}
-            ${src.fileId ? `<span class="badge badge-muted">📎 ملف</span>` : ""}
+            ${attCount > 0 ? `<span class="badge badge-muted">📎 ${attCount} ملف</span>` : ""}
           </div>
           <div class="progress-wrap">
             <div class="progress-bar"><div class="progress-fill" style="width:${progress}%;"></div></div>
@@ -992,18 +1062,16 @@
         if (s.domain !== currentDomainId) return false;
         if (q && !String(s.title).toLowerCase().includes(q)) return false;
         if (type && s.type !== type) return false;
-        if (filterFileOnly && !s.fileId) return false;
+        if (filterFileOnly && getSourceAttachments(s).length === 0) return false;
         return true;
       }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-      if (sources.length === 0) {
+      if (!sources.length) {
         list.innerHTML = `<div class="card empty-state"><div class="emoji">🔎</div><div>لا توجد مصادر مطابقة للبحث أو التصفية.</div></div>`;
         return;
       }
       list.innerHTML = sources.map((src) => renderSourceCardHTML(src)).join("");
-      list.querySelectorAll("[data-source-id]").forEach((el) => {
-        el.onclick = () => openSourceDetail(el.dataset.sourceId, "domain-sources");
-      });
+      list.querySelectorAll("[data-source-id]").forEach((el) => { el.onclick = () => openSourceDetail(el.dataset.sourceId, "domain-sources"); });
     }
 
     function openSourceDetail(sourceId, parentView = "domains") {
@@ -1014,26 +1082,23 @@
 
       const dom = getDomainById(src.domain);
       document.getElementById("detailTitle").textContent = src.title;
-      document.getElementById("detailMeta").innerHTML = `
-        <span class="badge">${dom.icon} ${escapeHTML(dom.name)}</span>
-        <span class="badge badge-muted">${escapeHTML(src.type)}</span>
-      `;
+      document.getElementById("detailMeta").innerHTML = `<span class="badge">${dom.icon} ${escapeHTML(dom.name)}</span><span class="badge badge-muted">${escapeHTML(src.type)}</span>`;
 
       const statusSel = document.getElementById("detailStatusSelect");
       statusSel.value = src.status || "قيد الدراسة";
       updateSourceProgressUI(src);
 
       const actionBtns = document.getElementById("detailActionBtns");
-      let html = "";
-      if (src.fileId) html += `<button class="btn btn-primary" id="btnOpenFile">📖 فتح الملف</button>`;
-      if (src.link) html += `<button class="btn btn-secondary" id="btnOpenLink">🔗 فتح الرابط</button>`;
+      let html = `<button class="btn btn-secondary" id="btnAttachMoreFile">📎 إرفاق ملف إضافي</button>`;
+      if (src.link) html += `<button class="btn btn-outline" id="btnOpenLink">🔗 فتح الرابط</button>`;
       html += `<button class="btn btn-outline" id="btnCopyContext">📋 نسخ سياق الأداة</button>`;
       actionBtns.innerHTML = html;
 
-      if (src.fileId) document.getElementById("btnOpenFile").onclick = () => openStoredFile(src.fileId);
+      document.getElementById("btnAttachMoreFile").onclick = () => document.getElementById("attachMoreFileInput").click();
       if (src.link) document.getElementById("btnOpenLink").onclick = () => window.open(src.link, "_blank", "noopener,noreferrer");
       document.getElementById("btnCopyContext").onclick = () => copySourceContext(src, dom);
 
+      renderSourceAttachments(src);
       document.getElementById("summaryFormArea").classList.add("hidden");
       document.getElementById("cardFormArea").classList.add("hidden");
       document.getElementById("batchFormArea").classList.add("hidden");
@@ -1043,6 +1108,24 @@
       switchView("source-detail", "domains");
     }
 
+    function renderSourceAttachments(src) {
+      const container = document.getElementById("detailAttachmentsList");
+      const list = getSourceAttachments(src);
+      if (!list.length) {
+        container.innerHTML = `<div class="hint">لا توجد ملفات مرفقة بهذا المصدر.</div>`;
+        return;
+      }
+      container.innerHTML = list.map((att) => `
+        <div class="attachment-row">
+          <span>📄 ${escapeHTML(att.fileName || "ملف")}</span>
+          <button class="btn btn-primary btn-sm" data-open-file="${escapeHTML(att.fileId)}">فتح</button>
+        </div>
+      `).join("");
+      container.querySelectorAll("[data-open-file]").forEach((btn) => {
+        btn.onclick = () => openStoredFile(btn.dataset.openFile);
+      });
+    }
+
     function updateSourceProgressUI(src) {
       const pct = computeSourceProgress(src);
       document.getElementById("detailProgressFill").style.width = `${pct}%`;
@@ -1050,19 +1133,9 @@
     }
 
     async function copySourceContext(src, dom) {
-      const text = [
-        `المصدر: ${src.title}`,
-        `المجال: ${dom.name}`,
-        `النوع: ${src.type}`,
-        src.link ? `الرابط: ${src.link}` : ""
-      ].filter(Boolean).join("\n");
-
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("تم نسخ سياق المصدر للصقه في أداتك الخارجية");
-      } catch {
-        showToast("تعذر النسخ التلقائي على هذا المتصفح");
-      }
+      const text = [`المصدر: ${src.title}`, `المجال: ${dom.name}`, `النوع: ${src.type}`, src.link ? `الرابط: ${src.link}` : ""].filter(Boolean).join("\n");
+      try { await navigator.clipboard.writeText(text); showToast("تم نسخ سياق المصدر"); }
+      catch { showToast("تعذر النسخ التلقائي"); }
     }
 
     async function openStoredFile(fileId) {
@@ -1073,24 +1146,17 @@
         const blob = record.data instanceof Blob ? record.data : new Blob([record.data], { type: record.type || "application/octet-stream" });
         currentBlobUrl = URL.createObjectURL(blob);
         window.open(currentBlobUrl, "_blank");
-      } catch {
-        showToast("تعذر فتح الملف");
-      }
+      } catch { showToast("تعذر فتح الملف"); }
     }
 
     function renderSourceSummaries(sourceId) {
       const container = document.getElementById("detailSummariesList");
       const items = appDB.summaries.filter((s) => s.sourceId === sourceId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      if (!items.length) {
-        container.innerHTML = `<div class="hint">لا توجد ملخصات بعد. أضف ملخصاً لتحويل القراءة إلى تثبيت.</div>`;
-        return;
-      }
+      if (!items.length) { container.innerHTML = `<div class="hint">لا توجد ملخصات بعد.</div>`; return; }
       container.innerHTML = items.map((s) => `
         <div class="summary-item">
           <div>${escapeHTML(s.content)}</div>
-          <div style="margin-top:8px; text-align:left;">
-            <button class="btn btn-outline btn-sm" data-del-summary="${escapeHTML(s.id)}">حذف</button>
-          </div>
+          <div style="margin-top:8px; text-align:left;"><button class="btn btn-outline btn-sm" data-del-summary="${escapeHTML(s.id)}">حذف</button></div>
         </div>
       `).join("");
       container.querySelectorAll("[data-del-summary]").forEach((btn) => {
@@ -1106,10 +1172,7 @@
     function renderSourceCards(sourceId) {
       const container = document.getElementById("detailCardsList");
       const items = appDB.cards.filter((c) => c.sourceId === sourceId);
-      if (!items.length) {
-        container.innerHTML = `<div class="hint">لا توجد بطاقات بعد.</div>`;
-        return;
-      }
+      if (!items.length) { container.innerHTML = `<div class="hint">لا توجد بطاقات بعد.</div>`; return; }
       container.innerHTML = items.map((c) => `
         <div class="card-preview">
           <div class="q">س: ${escapeHTML(c.question)}</div>
@@ -1166,17 +1229,35 @@
       const file = document.getElementById("srcFile").files?.[0];
       if (!title) return showToast("يرجى إدخال عنوان المصدر");
 
-      let fileId = null, fileName = null;
+      let attachment = null;
       if (file) {
         if (file.size > MAX_FILE_BYTES) return showToast("حجم الملف يتجاوز 50MB");
-        fileId = `file_${Date.now()}`;
-        fileName = file.name;
+        const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         await idbSet(fileId, { data: file, type: file.type || "application/octet-stream", name: file.name });
+        attachment = { fileId, fileName: file.name, type: file.type || "application/octet-stream", addedAt: Date.now() };
+      }
+
+      const existing = findMatchingSource(domain, title);
+      if (existing) {
+        existing.attachments = getSourceAttachments(existing);
+        if (attachment) {
+          existing.attachments.push(attachment);
+          existing.fileId = existing.fileId || attachment.fileId;
+          existing.fileName = existing.fileName || attachment.fileName;
+        }
+        if (link && !existing.link) existing.link = link;
+        if (existing.status === "لم يبدأ") existing.status = "قيد الدراسة";
+        await saveDB();
+        document.getElementById("addSourceForm").reset();
+        showToast(`تمت إضافة الملف إلى "${existing.title}" ✅`);
+        openSourceDetail(existing.id, "home");
+        return;
       }
 
       const newSource = {
         id: uid("src"), title, domain, type, status: "لم يبدأ", createdAt: Date.now(),
-        ...(fileId ? { fileId, fileName } : {}),
+        attachments: attachment ? [attachment] : [],
+        ...(attachment ? { fileId: attachment.fileId, fileName: attachment.fileName } : {}),
         ...(link ? { link } : {})
       };
       appDB.sources.push(newSource);
@@ -1280,15 +1361,14 @@
           await saveDB();
           showToast("تم الاستيراد. تذكّر: ملفات PDF/Word تحتاج إرفاقاً مستقلاً.");
           openTab("home");
-        } catch {
-          showToast("ملف JSON غير صالح");
-        }
+        } catch { showToast("ملف JSON غير صالح"); }
       };
       reader.readAsText(file);
     }
 
     function bindEvents() {
       document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => openTab(btn.dataset.tab)));
+      document.getElementById("btnMergeDuplicates").onclick = mergeDuplicateSources;
       document.getElementById("btnBackToDomains").onclick = () => openTab("domains");
       document.getElementById("btnBackFromSource").onclick = () => (lastSourceParentView === "domain-sources" && currentDomainId ? openDomainSources(currentDomainId) : openTab("home"));
       document.getElementById("searchSourcesInput").addEventListener("input", renderFilteredDomainSources);
@@ -1305,6 +1385,25 @@
         await saveDB();
         updateSourceProgressUI(src);
         showToast("تم تحديث حالة التقدم");
+      });
+      document.getElementById("attachMoreFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        if (file.size > MAX_FILE_BYTES) return showToast("حجم الملف يتجاوز 50MB");
+        const src = getSourceById(currentSourceId);
+        if (!src) return;
+        const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        await idbSet(fileId, { data: file, type: file.type || "application/octet-stream", name: file.name });
+        src.attachments = getSourceAttachments(src);
+        src.attachments.push({ fileId, fileName: file.name, type: file.type || "application/octet-stream", addedAt: Date.now() });
+        src.fileId = src.fileId || fileId;
+        src.fileName = src.fileName || file.name;
+        if (src.status === "لم يبدأ") src.status = "قيد الدراسة";
+        await saveDB();
+        renderSourceAttachments(src);
+        updateSourceProgressUI(src);
+        showToast("تم إرفاق الملف بالكتاب ✅");
       });
       document.getElementById("reviewDomainFilter").addEventListener("change", (e) => {
         reviewDomainId = e.target.value;
@@ -1364,7 +1463,7 @@
       document.getElementById("btnDeleteSource").onclick = async () => {
         const src = getSourceById(currentSourceId);
         if (!src || !confirm(`حذف "${src.title}"؟`)) return;
-        if (src.fileId) await idbDelete(src.fileId);
+        for (const att of getSourceAttachments(src)) await idbDelete(att.fileId);
         appDB.sources = appDB.sources.filter((s) => s.id !== currentSourceId);
         appDB.summaries = appDB.summaries.filter((s) => s.sourceId !== currentSourceId);
         appDB.cards = appDB.cards.filter((c) => c.sourceId !== currentSourceId);
