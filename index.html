@@ -240,21 +240,27 @@ function renderDomains() {
     if (src.link) html += `<div style="margin-bottom:12px;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button></div>`;
 
     // الملخصات
-    html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
-    if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
-    else summaries.forEach(s => {
-      html += `<div class="summary-box">
-        <div>${s.content}</div>
-        <div class="btn-row">
-          <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF منسق</button>
-          ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
-          <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل txt</button>` : ''}
-          <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
-          <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
-        </div>
-      </div>`;
-    });
-    html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
+    // الملخصات
+html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
+if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
+else summaries.forEach((s, idx) => {
+  const wordCount = s.content.trim().split(/\s+/).length;
+  const dateStr = new Date(s.createdAt).toLocaleDateString('ar-EG');
+  html += `<div class="summary-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <b style="color:#0d7a5f;">ملخص #${idx + 1}</b>
+      <span style="font-size:11px; color:#8a99ae;">${wordCount} كلمة — ${dateStr}</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF منسق</button>
+      ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
+      <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل txt</button>` : ''}
+      <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
+      <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
+    </div>
+  </div>`;
+});
+html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
 
     // البطاقات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
