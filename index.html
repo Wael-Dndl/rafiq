@@ -153,7 +153,7 @@ async function loadDB() {
   await saveDB();
 }
 
-// ==================== التنقل + زر الرجوع ====================
+// ==================== التنقل ====================
 let currentScreen = 'now', currentView = 'domains-main', currentDomain = null, currentSourceId = null;
 
 function showScreen(name) {
@@ -233,13 +233,16 @@ function renderDomains() {
     if (!src.files || src.files.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
     else src.files.forEach(f => {
       html += `<div class="file-row"><span style="font-size:13px;">📄 ${f.name}</span>
-        <div><button class="btn small" onclick="openFile('${f.id}')">فتح</button>
-        <button class="btn small gray" onclick="splitPdfFlow('${f.id}')">✂️ تقسيم</button></div></div>`;
+        <div>
+          <button class="btn small" onclick="openFile('${f.id}')">📖 داخلي</button>
+          <button class="btn small gray" onclick="openFileExternal('${f.id}')">📤 خارجي</button>
+          <button class="btn small gray" onclick="splitPdfFlow('${f.id}')">✂️ تقسيم</button>
+        </div></div>`;
     });
     html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف لهذا المصدر</button>`;
     if (src.link) html += `<div style="margin-bottom:12px;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button></div>`;
 
-    // الملخصات (مخفية النص — عنوان مختصر + أزرار فقط)
+    // الملخصات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
     if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
     else summaries.forEach((s, idx) => {
@@ -284,7 +287,7 @@ function openDomain(name) { currentDomain = name; currentView = 'domain-detail';
 function openSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); renderDomains(); }
 function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); showScreen('domains'); }
 
-// ==================== عارض PDF المتقدم ====================
+// ==================== عارض PDF الداخلي ====================
 let pdfDoc = null, pdfCurrentPage = 1, pdfScale = 1.5;
 
 async function openFile(fileId) {
@@ -401,6 +404,28 @@ function setupPdfPinchZoom() {
     }
   }, { passive: true });
   viewer.addEventListener('touchend', () => { startDist = 0; });
+}
+
+// ==================== فتح خارجي (Web Share API — بدون تنزيل) ====================
+async function openFileExternal(fileId) {
+  const fileData = await getData(fileId);
+  if (!fileData) return alert('الملف غير موجود');
+  const blob = new Blob([fileData.data], { type: fileData.type || 'application/octet-stream' });
+  const fileName = fileData.name || 'document.pdf';
+  const file = new File([blob], fileName, { type: fileData.type || 'application/pdf' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: fileName });
+    } catch(e) {
+      if (e.name !== 'AbortError') alert('فشل المشاركة: ' + e.message);
+    }
+  } else {
+    // احتياطي: تنزيل عادي
+    alert('جهازك/متصفحك لا يدعم المشاركة المباشرة. سيتم فتح الملف في نافذة جديدة.');
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  }
 }
 
 // ==================== فتح الروابط والملخصات ====================
