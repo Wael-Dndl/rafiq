@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; }
@@ -51,6 +52,11 @@
   .card-item b { color: #0d7a5f; }
   .file-row { background: #f5f7fa; padding: 10px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
   .form-label { font-size: 13px; color: #5a6a7e; display: block; margin-bottom: 4px; }
+  .progress-bar { background: #e0e5ec; border-radius: 8px; height: 8px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { background: #14a37f; height: 100%; transition: width 0.4s; }
+  .loading { text-align: center; padding: 20px; color: #5a6a7e; }
+  .spinner { border: 3px solid #e0e5ec; border-top: 3px solid #14a37f; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -59,6 +65,7 @@
   <div class="header-actions">
     <button onclick="exportData()">⬇️</button>
     <button onclick="document.getElementById('importFile').click()">⬆️</button>
+    <button onclick="openSettings()">⚙️</button>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
   </div>
   <h1>🧭 رفيق</h1>
@@ -79,7 +86,7 @@
 <section id="screen-add" class="screen">
   <h2 style="font-size:18px; margin-bottom:12px;">➕ أضف مصدراً جديداً</h2>
   <label class="form-label">العنوان</label>
-  <input id="newTitle" type="text" placeholder="مثلاً: البيقونية / دورة الإلكترونيات...">
+  <input id="newTitle" type="text" placeholder="مثلاً: البيقونية...">
   <label class="form-label">المجال</label>
   <select id="newDomain">
     <option>العلوم الشرعية</option><option>الهندسة</option><option>القرآن الكريم</option><option>البرمجة</option><option>كتب ودورات</option>
@@ -96,151 +103,80 @@
 </section>
 
 <section id="screen-review" class="screen"><div id="reviewContent"></div></section>
+<section id="screen-stats" class="screen"><div id="statsView"></div></section>
 
 <nav>
   <button id="nav-now" class="active" onclick="switchScreen('now')"><span class="icon">🧭</span><span>ماذا الآن؟</span></button>
   <button id="nav-domains" onclick="switchScreen('domains')"><span class="icon">📚</span><span>مجالاتي</span></button>
   <button id="nav-add" onclick="switchScreen('add')"><span class="icon">➕</span><span>أضف</span></button>
   <button id="nav-review" onclick="switchScreen('review')"><span class="icon">🔄</span><span>المراجعة</span></button>
+  <button id="nav-stats" onclick="switchScreen('stats')"><span class="icon">📊</span><span>إحصائيات</span></button>
 </nav>
 
 <script>
-// ==================== IndexedDB ====================
 let dbHandle = null;
-const DB_NAME = 'rafiq_db';
-const STORE = 'data';
+const DB_NAME = 'rafiq_db', STORE = 'data';
 
 function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
-    };
-    req.onsuccess = (e) => { dbHandle = e.target.result; resolve(dbHandle); };
+    req.onupgradeneeded = (e) => { const db = e.target.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE); };
+    req.onsuccess = (e) => { dbHandle = e.target.result; resolve(); };
     req.onerror = (e) => reject(e);
   });
 }
+function getData(key) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readonly'); const r = tx.objectStore(STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); }
+function setData(key, val) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(val, key); tx.oncomplete = () => res(); }); }
+function deleteData(key) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(key); tx.oncomplete = () => res(); }); }
 
-function getData(key) {
-  return new Promise((resolve) => {
-    const tx = dbHandle.transaction(STORE, 'readonly');
-    const req = tx.objectStore(STORE).get(key);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  });
-}
-
-function setData(key, value) {
-  return new Promise((resolve) => {
-    const tx = dbHandle.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(value, key);
-    tx.oncomplete = () => resolve();
-  });
-}
-
-function deleteData(key) {
-  return new Promise((resolve) => {
-    const tx = dbHandle.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).delete(key);
-    tx.oncomplete = () => resolve();
-  });
-}
-
-let db = {
-  domains: [
-    { id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' },
-    { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' },
-    { id: 5, name: 'كتب ودورات', icon: '📚' }
-  ],
-  sources: [], summaries: [], cards: []
-};
+let db = { domains: [
+  { id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' },
+  { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' },
+  { id: 5, name: 'كتب ودورات', icon: '📚' }
+], sources: [], summaries: [], cards: [], settings: {} };
 
 async function saveDB() { await setData('db', db); }
-
 async function loadDB() {
   await openDB();
   const stored = await getData('db');
-  if (stored) { db = stored; }
-  else {
-    const old = localStorage.getItem('rafiq_db_v1');
-    if (old) {
-      try { db = JSON.parse(old); localStorage.removeItem('rafiq_db_v1'); } catch(e){}
-    }
-  }
-  // ترحيل: fileId واحد → files array
+  if (stored) db = stored;
+  if (!db.settings) db.settings = {};
+  if (!db.sources) db.sources = [];
+  if (!db.summaries) db.summaries = [];
+  if (!db.cards) db.cards = [];
   db.sources.forEach(s => {
-    if (!s.files && s.fileId) {
-      s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }];
-      delete s.fileId; delete s.fileName;
-    }
+    if (!s.files && s.fileId) { s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }]; delete s.fileId; delete s.fileName; }
     if (!s.files) s.files = [];
   });
   await saveDB();
 }
 
-// ==================== إدارة التنقل وزر الرجوع ====================
-let currentScreen = 'now';
-let currentView = 'domains-main';
-let currentDomain = null;
-let currentSourceId = null;
-let navigationStack = [];
+let currentScreen = 'now', currentView = 'domains-main', currentDomain = null, currentSourceId = null;
 
-function pushNav(state) {
-  navigationStack.push(state);
-  history.pushState(state, '', '');
-}
-
-function applyState(state) {
-  if (!state) {
-    currentScreen = 'now';
-    currentView = 'domains-main';
-    currentDomain = null;
-    currentSourceId = null;
-    showScreen('now', false);
-    return;
-  }
-  currentScreen = state.screen;
-  currentView = state.view || 'domains-main';
-  currentDomain = state.domain || null;
-  currentSourceId = state.sourceId || null;
-  showScreen(currentScreen, false);
-}
-
-function showScreen(name, updateHistory = true) {
+function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  const navBtn = document.getElementById('nav-' + name);
-  if (navBtn) navBtn.classList.add('active');
-
+  const navBtn = document.getElementById('nav-' + name); if (navBtn) navBtn.classList.add('active');
   if (name === 'now') renderNow();
   if (name === 'domains') renderDomains();
   if (name === 'review') renderReview();
+  if (name === 'stats') renderStats();
 }
-
 function switchScreen(name) {
-  if (name === 'domains') {
-    currentView = 'domains-main';
-    currentDomain = null;
-    currentSourceId = null;
-  }
-  pushNav({ screen: name, view: currentView, domain: currentDomain, sourceId: currentSourceId });
-  showScreen(name, false);
+  currentScreen = name;
+  if (name === 'domains') { currentView = 'domains-main'; currentDomain = null; currentSourceId = null; }
+  history.pushState({ screen: name, view: currentView, domain: currentDomain, sourceId: currentSourceId }, '');
+  showScreen(name);
 }
-
 window.addEventListener('popstate', (e) => {
-  const state = e.state;
-  if (!state) {
-    // الرجوع للحالة الأولى = الرئيسية
-    currentScreen = 'now';
-    showScreen('now', false);
-  } else {
-    applyState(state);
-  }
+  const s = e.state;
+  if (!s) { showScreen('now'); return; }
+  currentScreen = s.screen; currentView = s.view || 'domains-main';
+  currentDomain = s.domain || null; currentSourceId = s.sourceId || null;
+  showScreen(currentScreen);
 });
 
-// ==================== شاشة ماذا الآن ====================
 async function renderNow() {
   const hour = new Date().getHours();
   document.getElementById('greeting').textContent = (hour < 12 ? 'صباح الخير ☀️' : hour < 17 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙') + ' — ماذا نفعل الآن؟';
@@ -249,19 +185,14 @@ async function renderNow() {
   document.getElementById('dueCount').textContent = dueCards.length;
   document.getElementById('sourceCount').textContent = db.sources.length;
   document.getElementById('cardCount').textContent = db.cards.length;
-  const list = document.getElementById('nowList');
-  list.innerHTML = '';
-  if (db.sources.length === 0 && dueCards.length === 0) {
-    list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`;
-    return;
-  }
+  const list = document.getElementById('nowList'); list.innerHTML = '';
+  if (db.sources.length === 0 && dueCards.length === 0) { list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`; return; }
   if (dueCards.length > 0) list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')"><div class="label">🔴 مستحق الآن</div><h3>مراجعة ${dueCards.length} بطاقة</h3><p>اضغط للبدء</p></div>`;
   db.sources.slice(0, 3).forEach(src => {
     list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})"><div class="label">📖 قيد الدراسة</div><h3>${src.title}</h3><p>${src.domain} — ${src.type}</p></div>`;
   });
 }
 
-// ==================== مجالاتي ====================
 function renderDomains() {
   const view = document.getElementById('domainsView');
   if (currentView === 'domains-main') {
@@ -289,69 +220,40 @@ function renderDomains() {
     if (!src) { currentView = 'domains-main'; renderDomains(); return; }
     const summaries = db.summaries.filter(s => s.sourceId === src.id);
     const cards = db.cards.filter(c => c.sourceId === src.id);
-
     let html = `<h2 style="font-size:18px; margin-bottom:4px;">${src.title}</h2>
       <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">${src.domain} — ${src.type}</p>`;
-
-    // الملفات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">📎 الملفات (${(src.files || []).length})</h3>`;
-    if (!src.files || src.files.length === 0) {
-      html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
-    } else {
-      src.files.forEach(f => {
-        html += `<div class="file-row"><span style="font-size:13px;">📄 ${f.name}</span>
-          <button class="btn small" onclick="openFile('${f.id}')">فتح</button></div>`;
-      });
-    }
+    if (!src.files || src.files.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
+    else src.files.forEach(f => {
+      html += `<div class="file-row"><span style="font-size:13px;">📄 ${f.name}</span>
+        <div><button class="btn small" onclick="openFile('${f.id}')">فتح</button>
+        <button class="btn small gray" onclick="splitPdfFlow('${f.id}')">✂️ تقسيم</button></div></div>`;
+    });
     html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف لهذا المصدر</button>`;
     if (src.link) html += `<div style="margin-bottom:12px;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button></div>`;
-
     html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
     if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
     else summaries.forEach(s => html += `<div class="summary-box">${s.content}</div>`);
     html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
-
     html += `<h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
     if (cards.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
     else cards.forEach(c => html += `<div class="card-item"><b>س:</b> ${c.question}<br><b>ج:</b> ${c.answer}<br><span class="box-badge">صندوق ${c.box}</span></div>`);
     html += `<button class="btn small" onclick="showAddCard()">➕ إضافة بطاقة</button>
-             <button class="btn small gray" onclick="showBulkAdd()" style="margin-top:8px;">📋 إضافة بطاقات دفعة واحدة</button>
-             <button class="btn small red" onclick="deleteSource(${src.id})" style="margin-top:12px;">🗑️ حذف المصدر</button>`;
+      <button class="btn small gray" onclick="showBulkAdd()" style="margin-top:8px;">📋 إضافة بطاقات دفعة</button>
+      <button class="btn small red" onclick="deleteSource(${src.id})" style="margin-top:12px;">🗑️ حذف المصدر</button>`;
     view.innerHTML = html;
   }
 }
 
-function openDomain(name) {
-  currentDomain = name; currentView = 'domain-detail';
-  pushNav({ screen: 'domains', view: 'domain-detail', domain: name });
-  renderDomains();
-}
-function openSource(id) {
-  currentSourceId = id; currentView = 'source-detail';
-  pushNav({ screen: 'domains', view: 'source-detail', domain: currentDomain, sourceId: id });
-  renderDomains();
-}
-function jumpToSource(id) {
-  const src = db.sources.find(s => s.id === id); if (!src) return;
-  currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail';
-  pushNav({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id });
-  showScreen('domains', false);
-}
+function openDomain(name) { currentDomain = name; currentView = 'domain-detail'; history.pushState({ screen: 'domains', view: 'domain-detail', domain: name }, ''); renderDomains(); }
+function openSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); renderDomains(); }
+function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); showScreen('domains'); }
 
-// ==================== فتح الملف/الرابط ====================
-async function openFile(fileId) {
-  const fileData = await getData(fileId);
-  if (!fileData) return alert('الملف غير موجود');
-  const blob = new Blob([fileData.data], { type: fileData.type });
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
-}
+async function openFile(fileId) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: fileData.type }); window.open(URL.createObjectURL(blob), '_blank'); }
 function openLink(url) { window.open(url, '_blank'); }
 
-// ==================== إضافة ملف لمصدر ====================
 function showAddFileToSource(sourceId) {
-  document.getElementById('domainsView').innerHTML = `
-    <h2 style="font-size:18px; margin-bottom:12px;">📎 إضافة ملف للمصدر</h2>
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">📎 إضافة ملف</h2>
     <input id="addFileInput" type="file" accept=".pdf,.doc,.docx,.txt">
     <button class="btn full" onclick="saveFileToSource(${sourceId})">حفظ الملف</button>`;
 }
@@ -363,107 +265,142 @@ async function saveFileToSource(sourceId) {
   const fileId = 'file_' + Date.now();
   await setData(fileId, { data: file, type: file.type, name: file.name });
   const src = db.sources.find(s => s.id === sourceId);
-  src.files = src.files || [];
-  src.files.push({ id: fileId, name: file.name });
-  await saveDB();
-  alert('✅ تم إضافة الملف');
-  openSource(sourceId);
+  src.files = src.files || []; src.files.push({ id: fileId, name: file.name });
+  await saveDB(); alert('✅ تم إضافة الملف'); openSource(sourceId);
 }
 
-// ==================== إضافة ملخص ====================
-function showAddSummary() {
-  document.getElementById('domainsView').innerHTML = `
-    <h2 style="font-size:18px; margin-bottom:12px;">📝 إضافة ملخص</h2>
-    <textarea id="summaryText" placeholder="اكتب أو الصق الملخص من Gemini..."></textarea>
-    <button class="btn full" onclick="saveSummary()">حفظ الملخص</button>`;
-}
-async function saveSummary() {
-  const text = document.getElementById('summaryText').value.trim();
-  if (!text) return alert('اكتب الملخص');
-  db.summaries.push({ id: Date.now(), sourceId: currentSourceId, content: text, createdAt: new Date().toISOString() });
-  await saveDB(); openSource(currentSourceId);
-}
+function normalizeTitle(t) { return t.trim().replace(/[٠-٩0-9]+/g, '').replace(/\s+/g, ' ').toLowerCase(); }
+function isSimilarTitle(a, b) { const na = normalizeTitle(a), nb = normalizeTitle(b); if (na === nb) return true; if (na.length > 3 && nb.length > 3 && (na.includes(nb) || nb.includes(na))) return true; return false; }
 
-// ==================== إضافة بطاقة ====================
-function showAddCard() {
-  document.getElementById('domainsView').innerHTML = `
-    <h2 style="font-size:18px; margin-bottom:12px;">🃏 إضافة بطاقة</h2>
-    <input id="cardQ" type="text" placeholder="السؤال...">
-    <textarea id="cardA" placeholder="الجواب..."></textarea>
-    <button class="btn full" onclick="saveCard()">حفظ البطاقة</button>`;
-}
-async function saveCard() {
-  const q = document.getElementById('cardQ').value.trim();
-  const a = document.getElementById('cardA').value.trim();
-  if (!q || !a) return alert('أكمل السؤال والجواب');
-  const today = new Date().toISOString().split('T')[0];
-  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-  await saveDB(); openSource(currentSourceId);
-}
-
-// ==================== إضافة بطاقات دفعة واحدة ====================
-function showBulkAdd() {
-  document.getElementById('domainsView').innerHTML = `
-    <h2 style="font-size:18px; margin-bottom:8px;">📋 إضافة بطاقات دفعة واحدة</h2>
-    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">الصق النص بصيغة: س: ... ثم سطر ج: ... أو JSON</p>
-    <textarea id="bulkText" style="min-height:200px;" placeholder="س: ما تعريف الحديث الصحيح؟
-ج: ما اتصل إسناده..."></textarea>
-    <button class="btn full" onclick="saveBulkCards()">استخراج البطاقات</button>`;
-}
-async function saveBulkCards() {
-  const text = document.getElementById('bulkText').value.trim();
-  if (!text) return alert('الصق النص');
-  let added = 0;
-  const today = new Date().toISOString().split('T')[0];
-
-  try {
-    const parsed = JSON.parse(text);
-    const list = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-    list.forEach(item => {
-      const q = item.question || item.q;
-      const a = item.answer || item.a;
-      if (q && a) {
-        db.cards.push({ id: Date.now() + Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-        added++;
-      }
-    });
-    if (added > 0) {
-      await saveDB(); alert(`✅ تم استخراج ${added} بطاقة`); openSource(currentSourceId); return;
-    }
-  } catch(e) {}
-
-  const blocks = text.split(/\n\s*\n/);
-  blocks.forEach(block => {
-    const qMatch = block.match(/س\s*[:：]\s*(.+?)(?=\n\s*ج\s*[:：]|$)/s);
-    const aMatch = block.match(/ج\s*[:：]\s*(.+)/s);
-    if (qMatch && aMatch) {
-      const q = qMatch[1].trim(), a = aMatch[1].trim();
-      if (q && a) {
-        db.cards.push({ id: Date.now() + Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
-        added++;
-      }
-    }
-  });
-  if (added === 0) return alert('لم يتم العثور على بطاقات. الصيغة: "س: ..." ثم "ج: ..."');
-  await saveDB(); alert(`✅ تم استخراج ${added} بطاقة`); openSource(currentSourceId);
-}
-
-// ==================== حذف مصدر ====================
-async function deleteSource(id) {
-  if (!confirm('حذف المصدر مع كل ملفاته وملخصاته وبطاقاته؟')) return;
-  const src = db.sources.find(s => s.id === id);
-  if (src && src.files) {
-    for (const f of src.files) await deleteData(f.id);
+async function addSource() {
+  const title = document.getElementById('newTitle').value.trim();
+  if (!title) return alert('اكتب عنواناً');
+  const domain = document.getElementById('newDomain').value;
+  const fileInput = document.getElementById('newFile');
+  const link = document.getElementById('newLink').value.trim();
+  let src = db.sources.find(s => s.domain === domain && isSimilarTitle(s.title, title));
+  let isNew = false;
+  if (src) {
+    const merge = confirm(`يوجد مصدر مشابه: "${src.title}"\nهل تريد إضافة الملف/الرابط إليه؟`);
+    if (!merge) { src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null }; db.sources.push(src); isNew = true; }
+  } else {
+    src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null };
+    db.sources.push(src); isNew = true;
   }
-  db.sources = db.sources.filter(s => s.id !== id);
-  db.summaries = db.summaries.filter(s => s.sourceId !== id);
-  db.cards = db.cards.filter(c => c.sourceId !== id);
+  if (fileInput.files.length > 0) {
+    const file = fileInput.files[0];
+    if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB');
+    const fileId = 'file_' + Date.now();
+    await setData(fileId, { data: file, type: file.type, name: file.name });
+    src.files = src.files || []; src.files.push({ id: fileId, name: file.name });
+  }
+  if (link) src.link = link;
   await saveDB();
-  currentView = 'domain-detail';
-  renderDomains();
+  document.getElementById('newTitle').value = ''; document.getElementById('newLink').value = ''; fileInput.value = '';
+  alert(isNew ? '✅ تم الحفظ' : '✅ تمت الإضافة إلى المصدر الموجود');
+  currentView = 'domains-main'; switchScreen('domains');
 }
 
-// ==================== المراجعة ====================
+function openSettings() {
+  const key = db.settings.geminiKey || '';
+  document.getElementById('nowList').innerHTML = `
+    <div class="card" style="cursor:default;"><h3>⚙️ الإعدادات</h3>
+      <label class="form-label">مفتاح Gemini API</label>
+      <input id="geminiKey" type="text" placeholder="AIza..." value="${key}">
+      <p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل عليه من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
+      <button class="btn full" onclick="saveGeminiKey()">حفظ</button></div>`;
+}
+async function saveGeminiKey() { db.settings.geminiKey = document.getElementById('geminiKey').value.trim(); await saveDB(); alert('✅ تم الحفظ'); showScreen('now'); }
+
+async function callGemini(prompt) {
+  const key = db.settings.geminiKey;
+  if (!key) throw new Error('لم تُدخل مفتاح Gemini (من ⚙️)');
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + key;
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+  if (!res.ok) throw new Error('فشل الاتصال بـ Gemini: ' + res.status);
+  const json = await res.json();
+  return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة';
+}
+
+async function extractPDFText(fileData, fromPage = 1, toPage = null) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const blob = new Blob([fileData.data], { type: fileData.type });
+  const arrayBuffer = await blob.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const totalPages = pdf.numPages;
+  const end = toPage || totalPages;
+  let text = '';
+  for (let p = fromPage; p <= end; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    text += content.items.map(i => i.str).join(' ') + '\n\n';
+  }
+  return { text, totalPages };
+}
+
+async function splitPdfFlow(fileId) {
+  const fileData = await getData(fileId);
+  if (!fileData) return alert('الملف غير موجود');
+  if (!fileData.name || !fileData.name.toLowerCase().endsWith('.pdf')) return alert('التقسيم يعمل فقط على PDF');
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2><div class="loading"><div class="spinner"></div>قراءة ملف PDF...</div>`;
+  try { const { totalPages } = await extractPDFText(fileData, 1, 1); showSplitOptions(fileId, totalPages); }
+  catch(e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم PDF</h2><div class="empty"><div class="big">❌</div><p>فشل قراءة PDF: ${e.message}</p></div>`; }
+}
+
+function showSplitOptions(fileId, totalPages) {
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2>
+    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">عدد الصفحات: ${totalPages}</p>
+    <label class="form-label">من صفحة</label>
+    <input id="pdfFrom" type="number" value="1" min="1" max="${totalPages}">
+    <label class="form-label">إلى صفحة</label>
+    <input id="pdfTo" type="number" value="${Math.min(10, totalPages)}" min="1" max="${totalPages}">
+    <button class="btn full" onclick="summarizePdfPart('${fileId}', ${totalPages})">📝 استخراج النص وتلخيصه بـ Gemini</button>`;
+}
+
+async function summarizePdfPart(fileId, totalPages) {
+  const from = parseInt(document.getElementById('pdfFrom').value);
+  const to = parseInt(document.getElementById('pdfTo').value);
+  const fileData = await getData(fileId);
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2><div class="loading"><div class="spinner"></div>استخراج النص من الصفحات ${from}-${to}...</div>`;
+  try {
+    const { text } = await extractPDFText(fileData, from, to);
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2><div class="loading"><div class="spinner"></div>إرسال النص إلى Gemini...</div>`;
+    const prompt = `أنت مساعد تعليمي. لخّص النص التالي من كتاب/متن تلخيصاً عربياً مختصراً وواضحاً، مع ذكر أهم النقاط والمفاهيم في نقاط مرقّمة:\n\n${text.slice(0, 25000)}`;
+    const summary = await callGemini(prompt);
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">✂️ التلخيص جاهز</h2>
+      <textarea id="aiSummary" style="min-height:220px;">${summary}</textarea>
+      <button class="btn full" onclick="saveAISummary(${currentSourceId})">💾 حفظ الملخص في المصدر</button>
+      <button class="btn full gray" onclick="openSource(${currentSourceId})" style="margin-top:8px;">إلغاء</button>`;
+  } catch(e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${currentSourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
+}
+async function saveAISummary(sourceId) {
+  const text = document.getElementById('aiSummary').value.trim();
+  if (!text) return alert('لا يوجد ملخص');
+  db.summaries.push({ id: Date.now(), sourceId, content: text, createdAt: new Date().toISOString(), ai: true });
+  await saveDB(); alert('✅ تم حفظ الملخص'); openSource(sourceId);
+}
+
+function renderStats() {
+  const view = document.getElementById('statsView');
+  const totalCards = db.cards.length;
+  const mastered = db.cards.filter(c => c.box >= 4).length;
+  const masteredPct = totalCards === 0 ? 0 : Math.round(mastered / totalCards * 100);
+  let html = `<h2 style="font-size:18px; margin-bottom:12px;">📊 إحصائياتي</h2>`;
+  html += `<div class="card" style="cursor:default;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>التقدم العام</b><span style="color:#14a37f; font-weight:bold;">${masteredPct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${masteredPct}%"></div></div><p style="font-size:12px; color:#5a6a7e; margin-top:8px;">${mastered} بطاقة متقنة من ${totalCards}</p></div>`;
+  db.domains.forEach(d => {
+    const domainSources = db.sources.filter(s => s.domain === d.name);
+    const domainCards = db.cards.filter(c => domainSources.some(s => s.id === c.sourceId));
+    const dm = domainCards.filter(c => c.box >= 4).length;
+    const pct = domainCards.length === 0 ? 0 : Math.round(dm / domainCards.length * 100);
+    html += `<div class="card" style="cursor:default;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>${d.icon} ${d.name}</b><span style="color:#14a37f; font-weight:bold;">${pct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><p style="font-size:12px; color:#5a6a7e; margin-top:8px;">${domainSources.length} مصدر — ${domainCards.length} بطاقة</p></div>`;
+  });
+  view.innerHTML = html;
+}
+
 let reviewQueue = [], reviewIndex = 0;
 function renderReview() {
   const today = new Date().toISOString().split('T')[0];
@@ -475,23 +412,13 @@ function renderReview() {
 }
 function showReviewCard() {
   const container = document.getElementById('reviewContent');
-  if (reviewIndex >= reviewQueue.length) {
-    container.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderReview()" style="margin-top:12px;">إعادة</button></div>`; return;
-  }
+  if (reviewIndex >= reviewQueue.length) { container.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderReview()" style="margin-top:12px;">إعادة</button></div>`; return; }
   const card = reviewQueue[reviewIndex];
-  container.innerHTML = `
-    <div class="card" style="cursor:default;">
-      <div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div>
-      <h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3>
-      <div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div>
-      <div id="reviewActions" style="margin-top:12px;"><button class="btn full" onclick="showAnswer()">أظهر الجواب</button></div>
-    </div>`;
+  container.innerHTML = `<div class="card" style="cursor:default;"><div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div><h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3><div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div><div id="reviewActions" style="margin-top:12px;"><button class="btn full" onclick="showAnswer()">أظهر الجواب</button></div></div>`;
 }
 function showAnswer() {
   document.getElementById('answerBox').style.display = 'block';
-  document.getElementById('reviewActions').innerHTML = `
-    <button class="btn full gray" onclick="rateCard(0)" style="margin-bottom:8px;">😰 نسيت</button>
-    <button class="btn full" onclick="rateCard(1)">😌 متقن</button>`;
+  document.getElementById('reviewActions').innerHTML = `<button class="btn full gray" onclick="rateCard(0)" style="margin-bottom:8px;">😰 نسيت</button><button class="btn full" onclick="rateCard(1)">😌 متقن</button>`;
 }
 async function rateCard(rating) {
   const card = reviewQueue[reviewIndex];
@@ -504,58 +431,60 @@ async function rateCard(rating) {
   await saveDB(); reviewIndex++; showReviewCard();
 }
 
-// ==================== إضافة مصدر (مع دمج التكرار) ====================
-async function addSource() {
-  const title = document.getElementById('newTitle').value.trim();
-  if (!title) return alert('اكتب عنواناً');
-  const domain = document.getElementById('newDomain').value;
-  const fileInput = document.getElementById('newFile');
-  const link = document.getElementById('newLink').value.trim();
-
-  let src = db.sources.find(s => s.title.trim() === title && s.domain === domain);
-  let isNew = false;
-
-  if (!src) {
-    src = {
-      id: Date.now(),
-      title,
-      domain,
-      type: document.getElementById('newType').value,
-      status: 'studying',
-      createdAt: new Date().toISOString(),
-      files: [],
-      link: null
-    };
-    db.sources.push(src);
-    isNew = true;
-  }
-
-  if (fileInput.files.length > 0) {
-    const file = fileInput.files[0];
-    if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB');
-    const fileId = 'file_' + Date.now();
-    await setData(fileId, { data: file, type: file.type, name: file.name });
-    src.files = src.files || [];
-    src.files.push({ id: fileId, name: file.name });
-  }
-  if (link) src.link = link;
-
-  await saveDB();
-  document.getElementById('newTitle').value = '';
-  document.getElementById('newLink').value = '';
-  fileInput.value = '';
-  alert(isNew ? '✅ تم الحفظ' : '✅ تمت الإضافة إلى المصدر الموجود');
-  currentView = 'domains-main';
-  switchScreen('domains');
+function showAddSummary() {
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">📝 إضافة ملخص</h2><textarea id="summaryText" placeholder="اكتب أو الصق الملخص من Gemini..."></textarea><button class="btn full" onclick="saveSummary()">حفظ الملخص</button>`;
 }
-
-// ==================== التصدير والاستيراد ====================
+async function saveSummary() {
+  const text = document.getElementById('summaryText').value.trim();
+  if (!text) return alert('اكتب الملخص');
+  db.summaries.push({ id: Date.now(), sourceId: currentSourceId, content: text, createdAt: new Date().toISOString() });
+  await saveDB(); openSource(currentSourceId);
+}
+function showAddCard() {
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">🃏 إضافة بطاقة</h2><input id="cardQ" type="text" placeholder="السؤال..."><textarea id="cardA" placeholder="الجواب..."></textarea><button class="btn full" onclick="saveCard()">حفظ البطاقة</button>`;
+}
+async function saveCard() {
+  const q = document.getElementById('cardQ').value.trim(), a = document.getElementById('cardA').value.trim();
+  if (!q || !a) return alert('أكمل السؤال والجواب');
+  const today = new Date().toISOString().split('T')[0];
+  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
+  await saveDB(); openSource(currentSourceId);
+}
+function showBulkAdd() {
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📋 إضافة بطاقات دفعة واحدة</h2><p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">الصق النص بصيغة: س: ... ثم سطر ج: ... أو JSON</p><textarea id="bulkText" style="min-height:200px;"></textarea><button class="btn full" onclick="saveBulkCards()">استخراج البطاقات</button>`;
+}
+async function saveBulkCards() {
+  const text = document.getElementById('bulkText').value.trim();
+  if (!text) return alert('الصق النص');
+  let added = 0; const today = new Date().toISOString().split('T')[0];
+  try {
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+    list.forEach(item => { const q = item.question || item.q, a = item.answer || item.a; if (q && a) { db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today }); added++; } });
+    if (added > 0) { await saveDB(); alert(`✅ تم استخراج ${added} بطاقة`); openSource(currentSourceId); return; }
+  } catch(e) {}
+  const blocks = text.split(/\n\s*\n/);
+  blocks.forEach(block => {
+    const qMatch = block.match(/س\s*[:：]\s*(.+?)(?=\n\s*ج\s*[:：]|$)/s);
+    const aMatch = block.match(/ج\s*[:：]\s*(.+)/s);
+    if (qMatch && aMatch) { const q = qMatch[1].trim(), a = aMatch[1].trim(); if (q && a) { db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today }); added++; } }
+  });
+  if (added === 0) return alert('لم يتم العثور على بطاقات');
+  await saveDB(); alert(`✅ تم استخراج ${added} بطاقة`); openSource(currentSourceId);
+}
+async function deleteSource(id) {
+  if (!confirm('حذف المصدر مع ملفاته وملخصاته وبطاقاته؟')) return;
+  const src = db.sources.find(s => s.id === id);
+  if (src && src.files) for (const f of src.files) await deleteData(f.id);
+  db.sources = db.sources.filter(s => s.id !== id);
+  db.summaries = db.summaries.filter(s => s.sourceId !== id);
+  db.cards = db.cards.filter(c => c.sourceId !== id);
+  await saveDB(); currentView = 'domain-detail'; renderDomains();
+}
 function exportData() {
   const blob = new Blob([JSON.stringify(db, null, 2)], {type: 'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json';
-  a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json'; a.click();
 }
 function importData(event) {
   const file = event.target.files[0]; if (!file) return;
@@ -563,38 +492,14 @@ function importData(event) {
   reader.onload = async (e) => {
     try {
       const data = JSON.parse(e.target.result);
-      if (data.domains && data.sources) {
-        db = data;
-        db.sources.forEach(s => { if (!s.files) s.files = []; });
-        await saveDB(); alert('✅ تم الاستيراد');
-        currentView = 'domains-main'; renderNow(); renderDomains();
-      } else alert('❌ ملف غير صالح');
+      if (data.domains && data.sources) { db = data; if (!db.settings) db.settings = {}; await saveDB(); alert('✅ تم الاستيراد'); currentView = 'domains-main'; renderNow(); renderDomains(); }
+      else alert('❌ ملف غير صالح');
     } catch(err) { alert('❌ خطأ في القراءة'); }
   };
   reader.readAsText(file);
 }
-
-// ==================== تسجيل Service Worker ====================
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch(console.log);
-  });
-}
-// ==================== البدء ====================
-(async () => {
-  await loadDB();
-  history.replaceState({ screen: 'now', view: 'domains-main' }, '', '');
-  renderNow();
-})();
-
- // مسح أي Service Worker قديم وإعادة تسجيل الجديد
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(registrations => {
-    registrations.forEach(r => r.unregister());
-  }).then(() => {
-    navigator.serviceWorker.register('service-worker.js').catch(console.log);
-  });
-}
+if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).then(() => navigator.serviceWorker.register('service-worker.js')).catch(console.log); }
+(async () => { await loadDB(); history.replaceState({ screen: 'now', view: 'domains-main' }, '', ''); renderNow(); })();
 </script>
 </body>
 </html>
