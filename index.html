@@ -315,7 +315,7 @@ async function saveGeminiKey() { db.settings.geminiKey = document.getElementById
 async function callGemini(prompt) {
   const key = db.settings.geminiKey;
   if (!key) throw new Error('لم تُدخل مفتاح Gemini (من ⚙️)');
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + key;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key;
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
   if (!res.ok) throw new Error('فشل الاتصال بـ Gemini: ' + res.status);
   const json = await res.json();
