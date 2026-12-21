@@ -239,28 +239,27 @@ function renderDomains() {
     html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف لهذا المصدر</button>`;
     if (src.link) html += `<div style="margin-bottom:12px;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button></div>`;
 
-    // الملخصات
-    // الملخصات
-html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
-if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
-else summaries.forEach((s, idx) => {
-  const wordCount = s.content.trim().split(/\s+/).length;
-  const dateStr = new Date(s.createdAt).toLocaleDateString('ar-EG');
-  html += `<div class="summary-box">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <b style="color:#0d7a5f;">ملخص #${idx + 1}</b>
-      <span style="font-size:11px; color:#8a99ae;">${wordCount} كلمة — ${dateStr}</span>
-    </div>
-    <div class="btn-row">
-      <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF منسق</button>
-      ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
-      <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل txt</button>` : ''}
-      <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
-      <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
-    </div>
-  </div>`;
-});
-html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
+    // الملخصات (مخفية النص — عنوان مختصر + أزرار فقط)
+    html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
+    if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
+    else summaries.forEach((s, idx) => {
+      const wordCount = s.content.trim().split(/\s+/).length;
+      const dateStr = new Date(s.createdAt).toLocaleDateString('ar-EG');
+      html += `<div class="summary-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <b style="color:#0d7a5f;">ملخص #${idx + 1}</b>
+          <span style="font-size:11px; color:#8a99ae;">${wordCount} كلمة — ${dateStr}</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF منسق</button>
+          ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
+          <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل txt</button>` : ''}
+          <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
+          <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
+        </div>
+      </div>`;
+    });
+    html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
 
     // البطاقات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
@@ -285,14 +284,13 @@ function openDomain(name) { currentDomain = name; currentView = 'domain-detail';
 function openSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); renderDomains(); }
 function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); showScreen('domains'); }
 
-// ==================== فتح الملفات ====================
- let pdfViewerState = { pdf: null, page: 1, total: 1, fileId: null, scale: 1.3 };
+// ==================== عارض PDF المتقدم ====================
+let pdfDoc = null, pdfCurrentPage = 1, pdfScale = 1.5;
 
 async function openFile(fileId) {
   const fileData = await getData(fileId);
   if (!fileData) return alert('الملف غير موجود');
   const isPdf = (fileData.type === 'application/pdf') || (fileData.name && fileData.name.toLowerCase().endsWith('.pdf'));
-
   if (!isPdf) {
     const blob = new Blob([fileData.data], { type: fileData.type });
     const url = URL.createObjectURL(blob);
@@ -301,37 +299,39 @@ async function openFile(fileId) {
         <button class="btn gray" onclick="openSource(${currentSourceId})">→ رجوع</button>
         <span style="font-size:13px; color:#5a6a7e;">📄 ${fileData.name}</span>
       </div>
-      <iframe src="${url}" style="width:100%; height:75vh; border:1px solid #d0d8e0; border-radius:12px; background:white;"></iframe>`;
+      <iframe src="${url}" style="width:100%; height:80vh; border:none; border-radius:12px; background:white;"></iframe>`;
     return;
   }
-
   document.getElementById('domainsView').innerHTML = `<div class="loading"><div class="spinner"></div>جاري فتح الملف...</div>`;
-
   try {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const blob = new Blob([fileData.data], { type: 'application/pdf' });
     const arrayBuffer = await blob.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    pdfViewerState = { pdf, page: 1, total: pdf.numPages, fileId, scale: 1.3 };
+    pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    pdfCurrentPage = 1; pdfScale = 1.5;
 
     document.getElementById('domainsView').innerHTML = `
-      <div style="display:flex; gap:6px; margin-bottom:12px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
         <button class="btn gray small" onclick="openSource(${currentSourceId})">→ رجوع</button>
         <span style="font-size:13px; color:#5a6a7e; flex:1;">📄 ${fileData.name}</span>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; justify-content:center; margin-bottom:12px; background:white; padding:8px; border-radius:8px;">
-        <button class="btn small gray" onclick="pdfPrev()">◀ السابق</button>
-        <span id="pdfPageInfo" style="font-size:13px; color:#5a6a7e;">صفحة ${pdfViewerState.page} من ${pdfViewerState.total}</span>
-        <button class="btn small gray" onclick="pdfNext()">التالي ▶</button>
+      <div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px; background:white; padding:8px; border-radius:8px; flex-wrap:wrap;">
+        <button class="btn small gray" onclick="pdfGoPage(1)">⏮ البداية</button>
+        <button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage - 1)">◀ السابق</button>
+        <span id="pdfPageInfo" style="font-size:13px; color:#5a6a7e; min-width:80px; text-align:center;">صفحة 1</span>
+        <button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage + 1)">التالي ▶</button>
+        <button class="btn small gray" onclick="pdfGoPage(pdfDoc.numPages)">النهاية ⏭</button>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; justify-content:center; margin-bottom:12px;">
-        <button class="btn small gray" onclick="pdfZoom(-0.2)">➖ تصغير</button>
-        <button class="btn small gray" onclick="pdfZoom(0.2)">➕ تكبير</button>
+      <div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px;">
+        <button class="btn small gray" onclick="pdfChangeZoom(-0.25)">➖ تصغير</button>
+        <span id="pdfZoomInfo" style="font-size:12px; color:#5a6a7e;">150%</span>
+        <button class="btn small gray" onclick="pdfChangeZoom(0.25)">➕ تكبير</button>
       </div>
-      <div style="background:#e0e5ec; padding:8px; border-radius:12px; text-align:center; overflow:auto; max-height:70vh;">
-        <canvas id="pdfCanvas" style="max-width:100%;"></canvas>
+      <div id="pdfViewer" style="background:#e0e5ec; padding:8px; border-radius:12px; overflow:auto; max-height:72vh; -webkit-overflow-scrolling:touch;">
+        <div id="pdfPages" style="display:flex; flex-direction:column; align-items:center; gap:12px;"></div>
       </div>`;
-    await renderPdfPage();
+    await renderAllPdfPages();
+    setupPdfPinchZoom();
   } catch (e) {
     document.getElementById('domainsView').innerHTML = `
       <div class="empty"><div class="big">❌</div><p>فشل فتح الملف: ${e.message}</p>
@@ -339,26 +339,72 @@ async function openFile(fileId) {
   }
 }
 
-async function renderPdfPage() {
-  const s = pdfViewerState;
-  if (!s.pdf) return;
-  const page = await s.pdf.getPage(s.page);
-  const viewport = page.getViewport({ scale: s.scale });
-  const canvas = document.getElementById('pdfCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({ canvasContext: ctx, viewport }).promise;
-  const info = document.getElementById('pdfPageInfo');
-  if (info) info.textContent = `صفحة ${s.page} من ${s.total}`;
+async function renderAllPdfPages() {
+  const container = document.getElementById('pdfPages');
+  container.innerHTML = '';
+  for (let i = 1; i <= pdfDoc.numPages; i++) {
+    const page = await pdfDoc.getPage(i);
+    const viewport = page.getViewport({ scale: pdfScale });
+    const canvas = document.createElement('canvas');
+    canvas.id = 'pdf-page-' + i;
+    canvas.style.background = 'white';
+    canvas.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+    canvas.style.borderRadius = '6px';
+    canvas.style.maxWidth = '100%';
+    canvas.style.height = 'auto';
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    container.appendChild(canvas);
+    const label = document.createElement('div');
+    label.textContent = `صفحة ${i} / ${pdfDoc.numPages}`;
+    label.style.fontSize = '11px'; label.style.color = '#5a6a7e'; label.style.marginBottom = '8px';
+    container.appendChild(label);
+  }
+  document.getElementById('pdfPageInfo').textContent = `صفحة 1 / ${pdfDoc.numPages}`;
 }
 
-async function pdfNext() { if (pdfViewerState.page < pdfViewerState.total) { pdfViewerState.page++; await renderPdfPage(); } }
-async function pdfPrev() { if (pdfViewerState.page > 1) { pdfViewerState.page--; await renderPdfPage(); } }
-async function pdfZoom(delta) { pdfViewerState.scale = Math.max(0.6, Math.min(3, pdfViewerState.scale + delta)); await renderPdfPage(); }
- 
- function openLink(url) { window.open(url, '_blank'); }
+function pdfGoPage(pageNum) {
+  if (!pdfDoc) return;
+  if (pageNum < 1 || pageNum > pdfDoc.numPages) return;
+  pdfCurrentPage = pageNum;
+  const pageEl = document.getElementById('pdf-page-' + pageNum);
+  if (pageEl) pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('pdfPageInfo').textContent = `صفحة ${pageNum} / ${pdfDoc.numPages}`;
+}
+
+async function pdfChangeZoom(delta) {
+  pdfScale = Math.max(0.75, Math.min(3, pdfScale + delta));
+  document.getElementById('pdfZoomInfo').textContent = Math.round(pdfScale * 100) + '%';
+  await renderAllPdfPages();
+}
+
+function setupPdfPinchZoom() {
+  const viewer = document.getElementById('pdfViewer'); if (!viewer) return;
+  let startDist = 0, startScale = 1;
+  viewer.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      startDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+      startScale = pdfScale;
+    }
+  }, { passive: true });
+  viewer.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && startDist > 0) {
+      const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+      const newScale = Math.max(0.75, Math.min(3, startScale * (dist / startDist)));
+      if (Math.abs(newScale - pdfScale) > 0.3) {
+        pdfScale = newScale;
+        document.getElementById('pdfZoomInfo').textContent = Math.round(pdfScale * 100) + '%';
+        renderAllPdfPages();
+      }
+    }
+  }, { passive: true });
+  viewer.addEventListener('touchend', () => { startDist = 0; });
+}
+
+// ==================== فتح الروابط والملخصات ====================
+function openLink(url) { window.open(url, '_blank'); }
 async function openSummaryFile(fileId) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); window.open(URL.createObjectURL(blob), '_blank'); }
 async function downloadSummaryFile(fileId, fileName) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); }
 
@@ -446,10 +492,7 @@ async function callGemini(prompt) {
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
-      if (res.ok) {
-        const json = await res.json();
-        return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة';
-      }
+      if (res.ok) { const json = await res.json(); return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة'; }
       if ((res.status === 503 || res.status === 429) && attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; }
       throw new Error('فشل الاتصال بـ Gemini: ' + res.status);
     } catch (e) {
@@ -459,7 +502,7 @@ async function callGemini(prompt) {
   }
 }
 
-// ==================== PDF ====================
+// ==================== استخراج PDF ====================
 async function extractPDFText(fileData, fromPage = 1, toPage = null) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const blob = new Blob([fileData.data], { type: fileData.type });
@@ -597,8 +640,7 @@ ${summary.content}
     const today = new Date().toISOString().split('T')[0];
     let added = 0;
     cards.forEach(c => {
-      const q = c.question || c.q;
-      const a = c.answer || c.a;
+      const q = c.question || c.q; const a = c.answer || c.a;
       if (q && a) { db.cards.push({ id: Date.now() + Math.random(), sourceId: summary.sourceId, question: q.trim(), answer: a.trim(), box: 1, nextReview: today }); added++; }
     });
     await saveDB();
@@ -754,15 +796,13 @@ async function saveBulkCards() {
 
 // ==================== الحذف ====================
 async function deleteCard(cardId) {
-  const card = db.cards.find(c => c.id === cardId);
-  if (!card) return;
+  const card = db.cards.find(c => c.id === cardId); if (!card) return;
   if (!confirm(`حذف البطاقة:\n"${card.question.substring(0, 60)}..."?`)) return;
   db.cards = db.cards.filter(c => c.id !== cardId);
   await saveDB(); renderDomains();
 }
 async function deleteSummary(summaryId) {
-  const summary = db.summaries.find(s => s.id === summaryId);
-  if (!summary) return;
+  const summary = db.summaries.find(s => s.id === summaryId); if (!summary) return;
   if (!confirm('حذف هذا الملخص؟ (البطاقات المرتبطة به لن تُحذف)')) return;
   if (summary.fileId) await deleteData(summary.fileId);
   db.summaries = db.summaries.filter(s => s.id !== summaryId);
