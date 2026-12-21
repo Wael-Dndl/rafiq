@@ -580,13 +580,21 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js').catch(console.log);
   });
 }
-
 // ==================== البدء ====================
 (async () => {
   await loadDB();
   history.replaceState({ screen: 'now', view: 'domains-main' }, '', '');
   renderNow();
 })();
+
+ // مسح أي Service Worker قديم وإعادة تسجيل الجديد
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(registrations => {
+    registrations.forEach(r => r.unregister());
+  }).then(() => {
+    navigator.serviceWorker.register('service-worker.js').catch(console.log);
+  });
+}
 </script>
 </body>
 </html>
