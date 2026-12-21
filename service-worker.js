@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rafiq-v8';
+const CACHE_NAME = 'rafiq-v0.9';
 
 // عند التثبيت: احذف كل الكاشات القديمة فوراً
 self.addEventListener('install', (event) => {
