@@ -1,0 +1,20 @@
+{
+  "name": "رفيق — مركز القيادة الشخصي",
+  "short_name": "رفيق",
+  "description": "مركز قيادة شخصي للمتعلم: مصادر، ملخصات، مراجعة، كتب PDF",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fa",
+  "theme_color": "#0d7a5f",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
