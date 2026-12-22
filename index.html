@@ -800,35 +800,53 @@ async function callGemini(prompt) {
 }
 
 // ==================== تلخيص رابط (يوتيوب/مقال) ====================
+
+// ==================== تلخيص رابط (يوتيوب/مقال) ====================
 async function summarizeLink(link, sourceId) {
   if (!db.settings.geminiKey) return alert('أدخل مفتاح Gemini أولاً (من ⚙️)');
   if (!link) return alert('لا يوجد رابط');
 
+  const isYoutube = /youtube\.com\/watch|youtu\.be\//i.test(link);
+
+  if (isYoutube) {
+    // جلب الترجمة من يوتيوب
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">🔗 جلب نص الفيديو</h2>
+      <div class="loading"><div class="spinner"></div>جاري جلب الترجمة من يوتيوب...</div>`;
+    try {
+      const transcript = await fetchYoutubeTranscript(link);
+      if (!transcript || transcript.trim().length < 20) {
+        throw new Error('لم يتم العثور على ترجمة لهذا الفيديو');
+      }
+      document.getElementById('domainsView').innerHTML = `
+        <h2 style="font-size:18px; margin-bottom:8px;">📄 نص الفيديو</h2>
+        <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">راجع النص ثم اضغط تلخيص:</p>
+        <textarea id="videoTranscript" style="min-height:200px;">${transcript}</textarea>
+        <button class="btn full" onclick="summarizeTranscript(${sourceId})">📝 تلخيص بـ Gemini</button>
+        <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
+    } catch (e) {
+      document.getElementById('domainsView').innerHTML = `
+        <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
+        <div class="empty"><div class="big">❌</div><p>${e.message}</p>
+        <p style="font-size:12px; color:#8a99ae; margin-top:8px;">
+          الحل: افتح الفيديو في يوتيوب → انسخ النص يدوياً → أضف ملخصاً.
+        </p>
+        <button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+    }
+    return;
+  }
+
+  // رابط عادي (مقال)
   document.getElementById('domainsView').innerHTML = `
     <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
     <div class="loading"><div class="spinner"></div>Gemini يحلل الرابط...</div>`;
-
-  // الكشف عن نوع الرابط
-  const isYoutube = /youtube\.com|youtu\.be/i.test(link);
-
   try {
-    let result;
+    const prompt = `قم بزيارة هذا الرابط واستخرج محتواه ثم لخّصه تلخيصاً شاملاً ومنظماً باللغة العربية:
 
-    if (isYoutube) {
-      // طريقة خاصة ليوتيوب: إرسال الرابط كـ file_data
-      result = await callGeminiVideo(link);
-    } else {
-      // للمقالات/الروابط العادية: الطريقة النصية
-      const prompt = `قم بزيارة هذا الرابط واستخرج محتواه ثم لخّصه تلخيصاً شاملاً ومنظماً باللغة العربية:
-
-الرابط:
 ${link}
 
 اتبع الهيكل (تمهيد، أفكار رئيسية، تعريفات، أمثلة، خلاصة).`;
-
-      result = await callGemini(prompt);
-    }
-
+    const result = await callGemini(prompt);
     document.getElementById('domainsView').innerHTML = `
       <h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2>
       <textarea id="aiSummary" style="min-height:220px;">${result}</textarea>
@@ -837,68 +855,126 @@ ${link}
   } catch (e) {
     document.getElementById('domainsView').innerHTML = `
       <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
-      <div class="empty"><div class="big">❌</div><p>فشل: ${e.message}</p>
-      <p style="font-size:12px; color:#8a99ae; margin-top:8px;">تلميح: افتح الفيديو في يوتيوب → ⋮ → Transcript → انسخ النص → أضف ملخصاً يدوياً.</p>
+      <div class="empty"><div class="big">❌</div><p>${e.message}</p>
       <button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
   }
 }
 
-// ==================== Gemini لفيديو يوتيوب (file_data) ====================
-async function callGeminiVideo(videoUrl) {
-  const key = db.settings.geminiKey;
-  if (!key) throw new Error('لم تُدخل مفتاح Gemini');
-  // نستخدم نموذج يدعم الفيديو (flash العادي أفضل من lite للفيديو)
-  const model = 'gemini-2.5-flash';
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key;
+// ==================== جلب ترجمة يوتيوب ====================
+function extractYouTubeId(url) {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
 
-  const body = {
-    contents: [{
-      parts: [
-        { text: `أنت مساعد تعليمي خبير. لخّص محتوى هذا الفيديو تلخيصاً شاملاً ومنظماً باللغة العربية.
+async function fetchYoutubeTranscript(url) {
+  const videoId = extractYouTubeId(url);
+  if (!videoId) throw new Error('رابط يوتيوب غير صالح');
 
-اتبع هذا الهيكل:
+  // الطريقة: استخدام خدمة youtubetotranscript.com أو ما يشابهها
+  // محاولة 1: عبر خدمة youtube-transcript-api على RapidAPI (مجانية بحدود) - لا نحتاجها، نجرب الـ Proxy
+  // محاولة: جلب صفحة الفيديو ثم استخراج الترجة (يعمل أحياناً)
+
+  // الأفضل: استخدام خدمة عبر الإنترنت بسيطة
+  // سنستخدم: https://youtubetotranscript.com/transcript?v=VIDEO_ID (تعيد HTML)
+  // أو: allorigins وسيط مع youtube timedtext
+
+  // نهج عملي: نجرب وسيط CORS + youtube API
+  try {
+    // محاولة 1: عبر youtube-transcript.io (API مجاني بدون مفتاح)
+    const apiUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://youtubetotranscript.com/transcript?v=' + videoId)}`;
+    const res = await fetch(apiUrl);
+    if (res.ok) {
+      const data = await res.json();
+      const html = data.contents || '';
+      // استخراج النص من HTML
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      const spans = doc.querySelectorAll('span[data-start]');
+      if (spans.length > 0) {
+        let text = '';
+        spans.forEach(s => { text += s.textContent + ' '; });
+        return text.trim();
+      }
+      // محاولة استخراج من عناصر أخرى
+      const transcriptDiv = doc.querySelector('#transcript, .transcript-segment, .transcript');
+      if (transcriptDiv) {
+        return transcriptDiv.textContent.trim();
+      }
+    }
+  } catch(e) { console.log('محاولة 1 فشلت:', e); }
+
+  // محاولة 2: وسيط آخر
+  try {
+    const apiUrl2 = `https://api.allorigins.win/get?url=${encodeURIComponent('https://youtubetranscript.com/?server_vid2=' + videoId)}`;
+    const res2 = await fetch(apiUrl2);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      const html2 = data2.contents || '';
+      // قد يكون XML
+      if (html2.includes('<text')) {
+        const matches = html2.match(/<text[^>]*>([^<]+)<\/text>/g);
+        if (matches) {
+          return matches.map(m => m.replace(/<[^>]+>/g, '').trim()).join(' ');
+        }
+      }
+    }
+  } catch(e) { console.log('محاولة 2 فشلت:', e); }
+
+  // محاولة 3: youtube timedtext API مباشرة (بدون وسيط)
+  try {
+    const res3 = await fetch(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=ar&fmt=json3`);
+    if (res3.ok) {
+      const json = await res3.json();
+      if (json.events) {
+        return json.events.map(e => e.segs?.map(s => s.utf8).join('')).join(' ').trim();
+      }
+    }
+  } catch(e) { console.log('محاولة 3 فشلت:', e); }
+
+  throw new Error('لم يتم العثور على ترجمة. جرب نسخ النص يدوياً من يوتيوب.');
+}
+
+// ==================== تلخيص نص الترجمة ====================
+async function summarizeTranscript(sourceId) {
+  const text = document.getElementById('videoTranscript').value.trim();
+  if (!text) return alert('النص فارغ');
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:8px;">📝 تلخيص</h2>
+    <div class="loading"><div class="spinner"></div>Gemini يلخص النص...</div>`;
+  try {
+    const prompt = `أنت مساعد تعليمي خبير. لخّص نص الفيديو التالي تلخيصاً شاملاً ومنظماً باللغة العربية:
+
 ## 📌 العنوان
-### 1. تمهيد (ما هو الفيديو عن؟)
-### 2. أهم الأفكار (نقاط رئيسية مفصلة)
-### 3. المصطلحات/المفاهيم المهمة
-### 4. الأمثلة المذكورة
+### 1. تمهيد
+### 2. الأفكار الرئيسية
+### 3. التعريفات والمصطلحات
+### 4. الأمثلة
 ### 5. خلاصة (5-7 نقاط)
 
-الشروط: لا تختصر، بالعربية الفصحى، استخدم العناوين والقوائم.` },
-        {
-          file_data: {
-            file_uri: videoUrl,
-            mime_type: 'video/mp4'
-          }
-        }
-      ]
-    }]
-  };
+الشروط: لا تختصر الأفكار المهمة، بالعربية الفصحى، استخدم العناوين والقوائم.
 
-  const delays = [2000, 5000, 10000];
-  for (let attempt = 0; attempt <= delays.length; attempt++) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      if (res.ok) {
-        const json = await res.json();
-        return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة';
-      }
-      const errText = await res.text();
-      if ((res.status === 503 || res.status === 429) && attempt < delays.length) {
-        await new Promise(r => setTimeout(r, delays[attempt]));
-        continue;
-      }
-      throw new Error('فشل (كود ' + res.status + '): ' + errText.substring(0, 150));
-    } catch (e) {
-      if (attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; }
-      throw e;
-    }
+النص:
+${text.slice(0, 25000)}`;
+    const summary = await callGemini(prompt);
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2>
+      <textarea id="aiSummary" style="min-height:220px;">${summary}</textarea>
+      <button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص (نص + ملف .txt)</button>
+      <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
+  } catch (e) {
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">📝 تلخيص</h2>
+      <div class="empty"><div class="big">❌</div><p>${e.message}</p>
+      <button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
   }
-} 
+        } 
 
 // ==================== استخراج PDF ====================
 async function extractPDFText(fileData, fromPage = 1, toPage = null) {
