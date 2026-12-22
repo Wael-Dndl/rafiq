@@ -125,7 +125,7 @@
   </select>
   <label class="form-label">📄 ملف الكتاب (اختياري)</label>
   <input id="newFile" type="file" accept=".pdf,.doc,.docx,.txt">
-  <label class="form-label">🔗 أو رابط (اختياري — يوتيوب/مقال)</label>
+  <label class="form-label">🔗 أو رابط (اختياري)</label>
   <input id="newLink" type="text" placeholder="https://...">
   <button class="btn full" onclick="addSource()">حفظ المصدر</button>
 </section>
@@ -260,7 +260,7 @@ function renderStreakBar() {
   </div>`;
 }
 
-// ==================== المهام (مع المتكررة والتعديل) ====================
+// ==================== المهام ====================
 function taskPriorityClass(p) {
   if (p === 'urgent') return 'priority-urgent';
   if (p === 'important') return 'priority-important';
@@ -769,7 +769,7 @@ function openSettings() {
       <label class="form-label" style="margin-top:8px;">اسم النموذج</label>
       <select id="geminiModel">
         <option value="gemini-3.5-flash-lite" ${model==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite (الأخف)</option>
-        <option value="gemini-3.6-flash" ${model==='gemini-3.6-flash'?'selected':''}>gemini-3.6-flash</option>
+        <option value="gemini-3.5-flash" ${model==='gemini-3.5-flash'?'selected':''}>gemini-3.5-flash</option>
         <option value="gemini-2.0-flash-exp" ${model==='gemini-2.0-flash-exp'?'selected':''}>gemini-2.0-flash-exp</option>
         <option value="gemini-flash-latest" ${model==='gemini-flash-latest'?'selected':''}>gemini-flash-latest</option>
       </select>
@@ -794,30 +794,25 @@ async function callGemini(prompt) {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
       if (res.ok) { const json = await res.json(); return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة'; }
       if ((res.status === 503 || res.status === 429) && attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; }
-      throw new Error('فشل الاتصال بـ Gemini: ' + res.status);
+      const errText = await res.text();
+      throw new Error('فشل (كود ' + res.status + '): ' + errText.substring(0, 150));
     } catch (e) { if (attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; } throw e; }
   }
 }
 
-// ==================== تلخيص رابط (يوتيوب/مقال) ====================
-
-// ==================== تلخيص رابط (يوتيوب/مقال) ====================
+// ==================== تلخيص رابط ====================
 async function summarizeLink(link, sourceId) {
   if (!db.settings.geminiKey) return alert('أدخل مفتاح Gemini أولاً (من ⚙️)');
   if (!link) return alert('لا يوجد رابط');
-
   const isYoutube = /youtube\.com\/watch|youtu\.be\//i.test(link);
 
   if (isYoutube) {
-    // جلب الترجمة من يوتيوب
     document.getElementById('domainsView').innerHTML = `
       <h2 style="font-size:18px; margin-bottom:8px;">🔗 جلب نص الفيديو</h2>
       <div class="loading"><div class="spinner"></div>جاري جلب الترجمة من يوتيوب...</div>`;
     try {
       const transcript = await fetchYoutubeTranscript(link);
-      if (!transcript || transcript.trim().length < 20) {
-        throw new Error('لم يتم العثور على ترجمة لهذا الفيديو');
-      }
+      if (!transcript || transcript.trim().length < 20) throw new Error('لم يتم العثور على ترجمة لهذا الفيديو');
       document.getElementById('domainsView').innerHTML = `
         <h2 style="font-size:18px; margin-bottom:8px;">📄 نص الفيديو</h2>
         <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">راجع النص ثم اضغط تلخيص:</p>
@@ -836,7 +831,6 @@ async function summarizeLink(link, sourceId) {
     return;
   }
 
-  // رابط عادي (مقال)
   document.getElementById('domainsView').innerHTML = `
     <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
     <div class="loading"><div class="spinner"></div>Gemini يحلل الرابط...</div>`;
@@ -877,23 +871,13 @@ async function fetchYoutubeTranscript(url) {
   const videoId = extractYouTubeId(url);
   if (!videoId) throw new Error('رابط يوتيوب غير صالح');
 
-  // الطريقة: استخدام خدمة youtubetotranscript.com أو ما يشابهها
-  // محاولة 1: عبر خدمة youtube-transcript-api على RapidAPI (مجانية بحدود) - لا نحتاجها، نجرب الـ Proxy
-  // محاولة: جلب صفحة الفيديو ثم استخراج الترجة (يعمل أحياناً)
-
-  // الأفضل: استخدام خدمة عبر الإنترنت بسيطة
-  // سنستخدم: https://youtubetotranscript.com/transcript?v=VIDEO_ID (تعيد HTML)
-  // أو: allorigins وسيط مع youtube timedtext
-
-  // نهج عملي: نجرب وسيط CORS + youtube API
+  // محاولة 1: عبر allorigins + youtubetotranscript
   try {
-    // محاولة 1: عبر youtube-transcript.io (API مجاني بدون مفتاح)
     const apiUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://youtubetotranscript.com/transcript?v=' + videoId)}`;
     const res = await fetch(apiUrl);
     if (res.ok) {
       const data = await res.json();
       const html = data.contents || '';
-      // استخراج النص من HTML
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
       const spans = doc.querySelectorAll('span[data-start]');
@@ -902,32 +886,10 @@ async function fetchYoutubeTranscript(url) {
         spans.forEach(s => { text += s.textContent + ' '; });
         return text.trim();
       }
-      // محاولة استخراج من عناصر أخرى
-      const transcriptDiv = doc.querySelector('#transcript, .transcript-segment, .transcript');
-      if (transcriptDiv) {
-        return transcriptDiv.textContent.trim();
-      }
     }
   } catch(e) { console.log('محاولة 1 فشلت:', e); }
 
-  // محاولة 2: وسيط آخر
-  try {
-    const apiUrl2 = `https://api.allorigins.win/get?url=${encodeURIComponent('https://youtubetranscript.com/?server_vid2=' + videoId)}`;
-    const res2 = await fetch(apiUrl2);
-    if (res2.ok) {
-      const data2 = await res2.json();
-      const html2 = data2.contents || '';
-      // قد يكون XML
-      if (html2.includes('<text')) {
-        const matches = html2.match(/<text[^>]*>([^<]+)<\/text>/g);
-        if (matches) {
-          return matches.map(m => m.replace(/<[^>]+>/g, '').trim()).join(' ');
-        }
-      }
-    }
-  } catch(e) { console.log('محاولة 2 فشلت:', e); }
-
-  // محاولة 3: youtube timedtext API مباشرة (بدون وسيط)
+  // محاولة 2: timedtext مباشرة (عربي)
   try {
     const res3 = await fetch(`https://www.youtube.com/api/timedtext?v=${videoId}&lang=ar&fmt=json3`);
     if (res3.ok) {
@@ -936,12 +898,11 @@ async function fetchYoutubeTranscript(url) {
         return json.events.map(e => e.segs?.map(s => s.utf8).join('')).join(' ').trim();
       }
     }
-  } catch(e) { console.log('محاولة 3 فشلت:', e); }
+  } catch(e) { console.log('محاولة 2 فشلت:', e); }
 
   throw new Error('لم يتم العثور على ترجمة. جرب نسخ النص يدوياً من يوتيوب.');
 }
 
-// ==================== تلخيص نص الترجمة ====================
 async function summarizeTranscript(sourceId) {
   const text = document.getElementById('videoTranscript').value.trim();
   if (!text) return alert('النص فارغ');
@@ -974,7 +935,7 @@ ${text.slice(0, 25000)}`;
       <div class="empty"><div class="big">❌</div><p>${e.message}</p>
       <button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
   }
-        } 
+}
 
 // ==================== استخراج PDF ====================
 async function extractPDFText(fileData, fromPage = 1, toPage = null) {
