@@ -803,30 +803,102 @@ async function callGemini(prompt) {
 async function summarizeLink(link, sourceId) {
   if (!db.settings.geminiKey) return alert('أدخل مفتاح Gemini أولاً (من ⚙️)');
   if (!link) return alert('لا يوجد رابط');
+
   document.getElementById('domainsView').innerHTML = `
     <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
     <div class="loading"><div class="spinner"></div>Gemini يحلل الرابط...</div>`;
+
+  // الكشف عن نوع الرابط
+  const isYoutube = /youtube\.com|youtu\.be/i.test(link);
+
   try {
-    const prompt = `قم بزيارة هذا الرابط واستخرج محتواه ثم لخّصه تلخيصاً شاملاً ومنظماً باللغة العربية كما تفعل مع الكتب:
+    let result;
+
+    if (isYoutube) {
+      // طريقة خاصة ليوتيوب: إرسال الرابط كـ file_data
+      result = await callGeminiVideo(link);
+    } else {
+      // للمقالات/الروابط العادية: الطريقة النصية
+      const prompt = `قم بزيارة هذا الرابط واستخرج محتواه ثم لخّصه تلخيصاً شاملاً ومنظماً باللغة العربية:
 
 الرابط:
 ${link}
 
-اتبع الهيكل (تمهيد، أفكار رئيسية، تعريفات، أمثلة، خلاصة). واذا كان الرابط يوتيوب فاستخرج من الفيديو أهم النقاط والأفكار.`;
+اتبع الهيكل (تمهيد، أفكار رئيسية، تعريفات، أمثلة، خلاصة).`;
 
-    const summary = await callGemini(prompt);
+      result = await callGemini(prompt);
+    }
+
     document.getElementById('domainsView').innerHTML = `
       <h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2>
-      <textarea id="aiSummary" style="min-height:220px;">${summary}</textarea>
+      <textarea id="aiSummary" style="min-height:220px;">${result}</textarea>
       <button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص (نص + ملف .txt)</button>
       <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
   } catch (e) {
     document.getElementById('domainsView').innerHTML = `
       <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2>
       <div class="empty"><div class="big">❌</div><p>فشل: ${e.message}</p>
+      <p style="font-size:12px; color:#8a99ae; margin-top:8px;">تلميح: افتح الفيديو في يوتيوب → ⋮ → Transcript → انسخ النص → أضف ملخصاً يدوياً.</p>
       <button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
   }
 }
+
+// ==================== Gemini لفيديو يوتيوب (file_data) ====================
+async function callGeminiVideo(videoUrl) {
+  const key = db.settings.geminiKey;
+  if (!key) throw new Error('لم تُدخل مفتاح Gemini');
+  // نستخدم نموذج يدعم الفيديو (flash العادي أفضل من lite للفيديو)
+  const model = 'gemini-2.5-flash';
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key;
+
+  const body = {
+    contents: [{
+      parts: [
+        { text: `أنت مساعد تعليمي خبير. لخّص محتوى هذا الفيديو تلخيصاً شاملاً ومنظماً باللغة العربية.
+
+اتبع هذا الهيكل:
+## 📌 العنوان
+### 1. تمهيد (ما هو الفيديو عن؟)
+### 2. أهم الأفكار (نقاط رئيسية مفصلة)
+### 3. المصطلحات/المفاهيم المهمة
+### 4. الأمثلة المذكورة
+### 5. خلاصة (5-7 نقاط)
+
+الشروط: لا تختصر، بالعربية الفصحى، استخدم العناوين والقوائم.` },
+        {
+          file_data: {
+            file_uri: videoUrl,
+            mime_type: 'video/mp4'
+          }
+        }
+      ]
+    }]
+  };
+
+  const delays = [2000, 5000, 10000];
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة';
+      }
+      const errText = await res.text();
+      if ((res.status === 503 || res.status === 429) && attempt < delays.length) {
+        await new Promise(r => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      throw new Error('فشل (كود ' + res.status + '): ' + errText.substring(0, 150));
+    } catch (e) {
+      if (attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; }
+      throw e;
+    }
+  }
+} 
 
 // ==================== استخراج PDF ====================
 async function extractPDFText(fileData, fromPage = 1, toPage = null) {
