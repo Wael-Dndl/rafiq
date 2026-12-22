@@ -11,7 +11,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; transition: background 0.3s, color 0.3s; }
+  body.dark { background: #121a24; color: #e5e9f0; }
+  body.dark .card, body.dark .domain-item, body.dark nav, body.dark .stat-box, body.dark input, body.dark select, body.dark textarea { background: #1e2a38; color: #e5e9f0; border-color: #2e3d4f; }
+  body.dark .summary-box, body.dark .card-item, body.dark .file-row { background: #253345; }
+  body.dark .btn.gray { background: #2e3d4f; color: #e5e9f0; }
+  body.dark .empty { color: #7a8a9e; }
   header { background: linear-gradient(135deg, #0d7a5f, #14a37f); color: white; padding: 16px; text-align: center; position: relative; }
   header h1 { font-size: 20px; margin-bottom: 4px; }
   header p { font-size: 13px; opacity: 0.9; }
@@ -22,8 +27,12 @@
   .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-right: 4px solid #14a37f; }
   .card.clickable { cursor: pointer; }
   .card.urgent { border-right-color: #e53935; }
+  .card.warn { border-right-color: #fb8c00; }
+  .card.info { border-right-color: #1e88e5; }
   .card .label { font-size: 11px; color: #14a37f; font-weight: bold; margin-bottom: 4px; }
   .card.urgent .label { color: #e53935; }
+  .card.warn .label { color: #fb8c00; }
+  .card.info .label { color: #1e88e5; }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
   .card p { font-size: 13px; color: #5a6a7e; margin-bottom: 10px; }
   .btn { display: inline-block; background: #14a37f; color: white; padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; font-weight: bold; }
@@ -58,12 +67,30 @@
   .spinner { border: 3px solid #e0e5ec; border-top: 3px solid #14a37f; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .streak-bar { background: linear-gradient(135deg, #ff6b35, #ff9800); color: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(255,107,53,0.3); }
+  .streak-bar .fire { font-size: 20px; }
+  .streak-bar .count { font-size: 18px; font-weight: bold; }
+  .streak-bar .label { font-size: 12px; opacity: 0.95; }
+  .task-item { background: #f5f7fa; padding: 10px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .task-item.done { opacity: 0.5; text-decoration: line-through; }
+  .task-item .title { flex: 1; font-size: 14px; }
+  .task-item .meta { font-size: 11px; color: #8a99ae; }
+  .priority-urgent { border-right: 3px solid #e53935; padding-right: 8px; }
+  .priority-important { border-right: 3px solid #fb8c00; padding-right: 8px; }
+  .priority-normal { border-right: 3px solid #14a37f; padding-right: 8px; }
+  .pomodoro-widget { background: #1e2a38; color: white; padding: 16px; border-radius: 12px; margin-bottom: 12px; text-align: center; }
+  .pomodoro-timer { font-size: 32px; font-weight: bold; font-family: monospace; margin-bottom: 8px; }
+  .search-result { background: #f5f7fa; padding: 10px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+  .search-result:hover { background: #e0e5ec; }
+  .search-category { font-size: 12px; color: #14a37f; font-weight: bold; margin-bottom: 4px; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="header-actions">
+    <button onclick="toggleDarkMode()" id="darkModeBtn">🌙</button>
+    <button onclick="openSearch()">🔍</button>
     <button onclick="exportData()">⬇️</button>
     <button onclick="document.getElementById('importFile').click()">⬆️</button>
     <button onclick="openSettings()">⚙️</button>
@@ -74,6 +101,8 @@
 </header>
 
 <section id="screen-now" class="screen active">
+  <div id="streakBar"></div>
+  <div id="pomodoroWidget"></div>
   <div class="stats">
     <div class="stat-box"><div class="num" id="dueCount">0</div><div class="txt">مستحقة</div></div>
     <div class="stat-box"><div class="num" id="sourceCount">0</div><div class="txt">مصادر</div></div>
@@ -105,6 +134,10 @@
 
 <section id="screen-review" class="screen"><div id="reviewContent"></div></section>
 <section id="screen-stats" class="screen"><div id="statsView"></div></section>
+<section id="screen-search" class="screen">
+  <input id="searchInput" type="text" placeholder="🔍 ابحث في المصادر، الملخصات، البطاقات، المهام..." oninput="performSearch()">
+  <div id="searchResults"></div>
+</section>
 
 <nav>
   <button id="nav-now" class="active" onclick="switchScreen('now')"><span class="icon">🧭</span><span>ماذا الآن؟</span></button>
@@ -135,7 +168,7 @@ let db = { domains: [
   { id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' },
   { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' },
   { id: 5, name: 'كتب ودورات', icon: '📚' }
-], sources: [], summaries: [], cards: [], settings: {} };
+], sources: [], summaries: [], cards: [], tasks: [], settings: {}, streaks: { current: 0, longest: 0, lastDate: null }, dailyDone: {} };
 
 async function saveDB() { await setData('db', db); }
 async function loadDB() {
@@ -146,6 +179,9 @@ async function loadDB() {
   if (!db.sources) db.sources = [];
   if (!db.summaries) db.summaries = [];
   if (!db.cards) db.cards = [];
+  if (!db.tasks) db.tasks = [];
+  if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null };
+  if (!db.dailyDone) db.dailyDone = {};
   db.sources.forEach(s => {
     if (!s.files && s.fileId) { s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }]; delete s.fileId; delete s.fileName; }
     if (!s.files) s.files = [];
@@ -165,6 +201,7 @@ function showScreen(name) {
   if (name === 'domains') renderDomains();
   if (name === 'review') renderReview();
   if (name === 'stats') renderStats();
+  if (name === 'search') setTimeout(() => document.getElementById('searchInput')?.focus(), 100);
 }
 function switchScreen(name) {
   currentScreen = name;
@@ -180,20 +217,261 @@ window.addEventListener('popstate', (e) => {
   showScreen(currentScreen);
 });
 
+// ==================== الوضع الليلي ====================
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  db.settings.darkMode = isDark;
+  document.getElementById('darkModeBtn').textContent = isDark ? '☀️' : '🌙';
+  saveDB();
+}
+
+// ==================== الورد والسلاسل ====================
+function getToday() { return new Date().toISOString().split('T')[0]; }
+
+function markDailyDone() {
+  const today = getToday();
+  if (db.dailyDone[today]) return;
+  db.dailyDone[today] = true;
+  // تحديث السلسلة
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = yesterday.toISOString().split('T')[0];
+  if (db.streaks.lastDate === yKey || db.streaks.lastDate === today) {
+    db.streaks.current = (db.streaks.current || 0) + 1;
+  } else {
+    db.streaks.current = 1;
+  }
+  if (db.streaks.current > (db.streaks.longest || 0)) db.streaks.longest = db.streaks.current;
+  db.streaks.lastDate = today;
+  saveDB();
+}
+
+function checkStreakBroken() {
+  if (!db.streaks.lastDate) return;
+  const today = getToday();
+  if (db.streaks.lastDate === today) return;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = yesterday.toISOString().split('T')[0];
+  if (db.streaks.lastDate !== yKey) {
+    db.streaks.current = 0;
+    saveDB();
+  }
+}
+
+function renderStreakBar() {
+  checkStreakBroken();
+  const today = getToday();
+  const doneToday = db.dailyDone[today] ? true : false;
+  const el = document.getElementById('streakBar');
+  if (!el) return;
+  el.innerHTML = `<div class="streak-bar">
+    <div>
+      <div class="label">${doneToday ? '✅ أنجزت ورد اليوم' : '📖 لم تنجز ورد اليوم بعد'}</div>
+      <div class="count">🔥 ${db.streaks.current || 0} يوم متتالي</div>
+    </div>
+    <div class="fire">${doneToday ? '🏆' : '🎯'}</div>
+  </div>`;
+}
+
+// ==================== بومودورو ====================
+let pomodoroTimer = null, pomodoroRemaining = 25 * 60, pomodoroTaskId = null, pomodoroRunning = false;
+
+function renderPomodoroWidget() {
+  const el = document.getElementById('pomodoroWidget');
+  if (!el) return;
+  if (pomodoroRunning) {
+    const m = Math.floor(pomodoroRemaining / 60);
+    const s = pomodoroRemaining % 60;
+    el.innerHTML = `<div class="pomodoro-widget">
+      <div class="pomodoro-timer">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</div>
+      <button class="btn small gray" onclick="stopPomodoro()">⏸️ إيقاف</button>
+    </div>`;
+  }
+}
+
+function startPomodoro(taskId = null) {
+  pomodoroTaskId = taskId;
+  pomodoroRemaining = 25 * 60;
+  pomodoroRunning = true;
+  renderPomodoroWidget();
+  pomodoroTimer = setInterval(() => {
+    pomodoroRemaining--;
+    if (pomodoroRemaining <= 0) {
+      stopPomodoro();
+      alert('⏰ انتهت جلسة التركيز! خذ 5 دقائق راحة.');
+    } else {
+      renderPomodoroWidget();
+    }
+  }, 1000);
+}
+
+function stopPomodoro() {
+  if (pomodoroTimer) clearInterval(pomodoroTimer);
+  pomodoroTimer = null; pomodoroRunning = false;
+  document.getElementById('pomodoroWidget').innerHTML = '';
+}
+
+// ==================== المهام ====================
+function taskPriorityClass(p) {
+  if (p === 'urgent') return 'priority-urgent';
+  if (p === 'important') return 'priority-important';
+  return 'priority-normal';
+}
+
+function renderTasksSection() {
+  const tasks = db.tasks.filter(t => !t.done);
+  const today = getToday();
+  const overdue = tasks.filter(t => t.dueDate && t.dueDate < today);
+  const todayTasks = tasks.filter(t => t.dueDate === today);
+  const upcoming = tasks.filter(t => t.dueDate && t.dueDate > today && t.dueDate <= addDays(today, 3));
+  const noDate = tasks.filter(t => !t.dueDate);
+
+  let html = `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">📋 مهامي (${tasks.length})</h3>
+      <button class="btn small" onclick="openAddTask()">➕ إضافة</button>
+    </div>`;
+
+  if (tasks.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae; text-align:center; padding:16px;">لا توجد مهام حالياً</p>`;
+  } else {
+    if (overdue.length > 0) {
+      html += `<div style="font-size:12px; color:#e53935; font-weight:bold; margin:8px 0 4px;">🔴 متأخرة (${overdue.length})</div>`;
+      overdue.forEach(t => html += renderTaskItem(t));
+    }
+    if (todayTasks.length > 0) {
+      html += `<div style="font-size:12px; color:#fb8c00; font-weight:bold; margin:8px 0 4px;">🟡 اليوم (${todayTasks.length})</div>`;
+      todayTasks.forEach(t => html += renderTaskItem(t));
+    }
+    if (upcoming.length > 0) {
+      html += `<div style="font-size:12px; color:#1e88e5; font-weight:bold; margin:8px 0 4px;">🔵 قريباً (${upcoming.length})</div>`;
+      upcoming.forEach(t => html += renderTaskItem(t));
+    }
+    if (noDate.length > 0) {
+      html += `<div style="font-size:12px; color:#5a6a7e; font-weight:bold; margin:8px 0 4px;">⚪ بدون تاريخ (${noDate.length})</div>`;
+      noDate.forEach(t => html += renderTaskItem(t));
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderTaskItem(t) {
+  const src = t.sourceId ? db.sources.find(s => s.id === t.sourceId) : null;
+  const srcLabel = src ? `📎 ${src.title}` : '';
+  return `<div class="task-item ${taskPriorityClass(t.priority || 'normal')}">
+    <div style="display:flex; align-items:center; gap:8px; flex:1;">
+      <input type="checkbox" onchange="toggleTask(${t.id})" style="width:18px; height:18px;">
+      <div class="title">
+        ${t.title}
+        <div class="meta">${t.dueDate || 'بدون تاريخ'} ${srcLabel ? '— ' + srcLabel : ''}</div>
+      </div>
+    </div>
+    <button class="btn small red" onclick="deleteTask(${t.id})">🗑️</button>
+  </div>`;
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr); d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
+function openAddTask() {
+  const sourcesOptions = db.sources.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+  document.getElementById('nowList').innerHTML = `
+    <div class="card" style="cursor:default;">
+      <h3>➕ مهمة جديدة</h3>
+      <label class="form-label">العنوان</label>
+      <input id="taskTitle" type="text" placeholder="عنوان المهمة...">
+      <label class="form-label">التاريخ (اختياري)</label>
+      <input id="taskDate" type="date">
+      <label class="form-label">الأولوية</label>
+      <select id="taskPriority">
+        <option value="normal">عادية</option>
+        <option value="important">مهمة</option>
+        <option value="urgent">عاجلة</option>
+      </select>
+      <label class="form-label">ربط بمصدر (اختياري)</label>
+      <select id="taskSource">
+        <option value="">بدون ربط</option>
+        ${sourcesOptions}
+      </select>
+      <button class="btn full" onclick="saveTask()">حفظ</button>
+      <button class="btn full gray" onclick="renderNow()" style="margin-top:8px;">إلغاء</button>
+    </div>`;
+}
+
+async function saveTask() {
+  const title = document.getElementById('taskTitle').value.trim();
+  if (!title) return alert('اكتب عنوان المهمة');
+  db.tasks.push({
+    id: Date.now(),
+    title,
+    dueDate: document.getElementById('taskDate').value || null,
+    priority: document.getElementById('taskPriority').value,
+    sourceId: document.getElementById('taskSource').value ? Number(document.getElementById('taskSource').value) : null,
+    done: false,
+    createdAt: new Date().toISOString()
+  });
+  await saveDB();
+  renderNow();
+}
+
+async function toggleTask(id) {
+  const t = db.tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  if (t.done) markDailyDone();
+  await saveDB();
+  renderNow();
+}
+
+async function deleteTask(id) {
+  if (!confirm('حذف هذه المهمة؟')) return;
+  db.tasks = db.tasks.filter(t => t.id !== id);
+  await saveDB();
+  renderNow();
+}
+
 // ==================== ماذا الآن ====================
 async function renderNow() {
   const hour = new Date().getHours();
   document.getElementById('greeting').textContent = (hour < 12 ? 'صباح الخير ☀️' : hour < 17 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙') + ' — ماذا نفعل الآن؟';
-  const today = new Date().toISOString().split('T')[0];
+  const today = getToday();
   const dueCards = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
   document.getElementById('dueCount').textContent = dueCards.length;
   document.getElementById('sourceCount').textContent = db.sources.length;
   document.getElementById('cardCount').textContent = db.cards.length;
-  const list = document.getElementById('nowList'); list.innerHTML = '';
-  if (db.sources.length === 0 && dueCards.length === 0) { list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`; return; }
-  if (dueCards.length > 0) list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')"><div class="label">🔴 مستحق الآن</div><h3>مراجعة ${dueCards.length} بطاقة</h3><p>اضغط للبدء</p></div>`;
+
+  renderStreakBar();
+  renderPomodoroWidget();
+
+  const list = document.getElementById('nowList');
+  list.innerHTML = '';
+
+  if (db.sources.length === 0 && dueCards.length === 0 && db.tasks.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`;
+    return;
+  }
+
+  if (dueCards.length > 0) {
+    list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')">
+      <div class="label">🔴 مستحق الآن</div>
+      <h3>مراجعة ${dueCards.length} بطاقة</h3>
+      <p>اضغط للبدء</p>
+    </div>`;
+  }
+
+  // المهام
+  list.innerHTML += renderTasksSection();
+
+  // مصادر قيد الدراسة
   db.sources.slice(0, 3).forEach(src => {
-    list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})"><div class="label">📖 قيد الدراسة</div><h3>${src.title}</h3><p>${src.domain} — ${src.type}</p></div>`;
+    list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})">
+      <div class="label">📖 قيد الدراسة</div>
+      <h3>${src.title}</h3>
+      <p>${src.domain} — ${src.type}</p>
+    </div>`;
   });
 }
 
@@ -242,7 +520,6 @@ function renderDomains() {
     html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف لهذا المصدر</button>`;
     if (src.link) html += `<div style="margin-bottom:12px;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button></div>`;
 
-    // الملخصات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
     if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
     else summaries.forEach((s, idx) => {
@@ -264,7 +541,6 @@ function renderDomains() {
     });
     html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
 
-    // البطاقات
     html += `<h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
     if (cards.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
     else cards.forEach(c => html += `<div class="card-item">
@@ -272,7 +548,7 @@ function renderDomains() {
       <b>ج:</b> ${c.answer}<br>
       <span class="box-badge">صندوق ${c.box}</span>
       <div class="btn-row">
-        <button class="btn small red" onclick="deleteCard(${c.id})">🗑️ حذف البطاقة</button>
+        <button class="btn small red" onclick="deleteCard(${c.id})">🗑️ حذف</button>
       </div>
     </div>`);
     html += `<button class="btn small" onclick="showAddCard()">➕ إضافة بطاقة</button>
@@ -286,6 +562,63 @@ function renderDomains() {
 function openDomain(name) { currentDomain = name; currentView = 'domain-detail'; history.pushState({ screen: 'domains', view: 'domain-detail', domain: name }, ''); renderDomains(); }
 function openSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); renderDomains(); }
 function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); showScreen('domains'); }
+
+// ==================== البحث الموحد ====================
+function openSearch() {
+  switchScreen('search');
+}
+
+function performSearch() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const results = document.getElementById('searchResults');
+  if (!query || query.length < 2) { results.innerHTML = '<p style="text-align:center; color:#8a99ae; padding:20px;">اكتب كلمتين على الأقل للبحث...</p>'; return; }
+
+  const sourceResults = db.sources.filter(s => s.title.toLowerCase().includes(query));
+  const summaryResults = db.summaries.filter(s => s.content.toLowerCase().includes(query));
+  const cardResults = db.cards.filter(c => c.question.toLowerCase().includes(query) || c.answer.toLowerCase().includes(query));
+  const taskResults = db.tasks.filter(t => t.title.toLowerCase().includes(query));
+
+  let html = '';
+  if (sourceResults.length > 0) {
+    html += `<div class="search-category">📚 المصادر (${sourceResults.length})</div>`;
+    sourceResults.slice(0, 5).forEach(s => {
+      html += `<div class="search-result" onclick="jumpToSource(${s.id})">
+        <b>${s.title}</b><br><span style="font-size:12px; color:#5a6a7e;">${s.domain} — ${s.type}</span>
+      </div>`;
+    });
+  }
+  if (summaryResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">📝 الملخصات (${summaryResults.length})</div>`;
+    summaryResults.slice(0, 5).forEach(s => {
+      const src = db.sources.find(x => x.id === s.sourceId);
+      const snippet = s.content.substring(0, 120).replace(/[#*]/g, '');
+      html += `<div class="search-result" onclick="jumpToSource(${s.sourceId})">
+        <b>${src ? src.title : 'ملخص'}</b><br>
+        <span style="font-size:12px; color:#5a6a7e;">...${snippet}...</span>
+      </div>`;
+    });
+  }
+  if (cardResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">🃏 البطاقات (${cardResults.length})</div>`;
+    cardResults.slice(0, 5).forEach(c => {
+      html += `<div class="search-result" onclick="jumpToSource(${c.sourceId})">
+        <b>س:</b> ${c.question}<br>
+        <span style="font-size:12px; color:#5a6a7e;"><b>ج:</b> ${c.answer.substring(0, 100)}</span>
+      </div>`;
+    });
+  }
+  if (taskResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">📋 المهام (${taskResults.length})</div>`;
+    taskResults.slice(0, 5).forEach(t => {
+      html += `<div class="search-result">
+        <b>${t.title}</b><br>
+        <span style="font-size:12px; color:#5a6a7e;">${t.dueDate || 'بدون تاريخ'}</span>
+      </div>`;
+    });
+  }
+  if (html === '') html = '<p style="text-align:center; color:#8a99ae; padding:20px;">لا نتائج</p>';
+  results.innerHTML = html;
+}
 
 // ==================== عارض PDF الداخلي ====================
 let pdfDoc = null, pdfCurrentPage = 1, pdfScale = 1.5;
@@ -350,13 +683,9 @@ async function renderAllPdfPages() {
     const viewport = page.getViewport({ scale: pdfScale });
     const canvas = document.createElement('canvas');
     canvas.id = 'pdf-page-' + i;
-    canvas.style.background = 'white';
-    canvas.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
-    canvas.style.borderRadius = '6px';
-    canvas.style.maxWidth = '100%';
-    canvas.style.height = 'auto';
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
+    canvas.style.background = 'white'; canvas.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+    canvas.style.borderRadius = '6px'; canvas.style.maxWidth = '100%'; canvas.style.height = 'auto';
+    canvas.width = viewport.width; canvas.height = viewport.height;
     const ctx = canvas.getContext('2d');
     await page.render({ canvasContext: ctx, viewport }).promise;
     container.appendChild(canvas);
@@ -369,8 +698,7 @@ async function renderAllPdfPages() {
 }
 
 function pdfGoPage(pageNum) {
-  if (!pdfDoc) return;
-  if (pageNum < 1 || pageNum > pdfDoc.numPages) return;
+  if (!pdfDoc || pageNum < 1 || pageNum > pdfDoc.numPages) return;
   pdfCurrentPage = pageNum;
   const pageEl = document.getElementById('pdf-page-' + pageNum);
   if (pageEl) pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -406,29 +734,21 @@ function setupPdfPinchZoom() {
   viewer.addEventListener('touchend', () => { startDist = 0; });
 }
 
-// ==================== فتح خارجي (Web Share API — بدون تنزيل) ====================
 async function openFileExternal(fileId) {
   const fileData = await getData(fileId);
   if (!fileData) return alert('الملف غير موجود');
   const blob = new Blob([fileData.data], { type: fileData.type || 'application/octet-stream' });
   const fileName = fileData.name || 'document.pdf';
   const file = new File([blob], fileName, { type: fileData.type || 'application/pdf' });
-
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: fileName });
-    } catch(e) {
-      if (e.name !== 'AbortError') alert('فشل المشاركة: ' + e.message);
-    }
+    try { await navigator.share({ files: [file], title: fileName }); }
+    catch(e) { if (e.name !== 'AbortError') alert('فشل المشاركة: ' + e.message); }
   } else {
-    // احتياطي: تنزيل عادي
     alert('جهازك/متصفحك لا يدعم المشاركة المباشرة. سيتم فتح الملف في نافذة جديدة.');
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    window.open(URL.createObjectURL(blob), '_blank');
   }
 }
 
-// ==================== فتح الروابط والملخصات ====================
 function openLink(url) { window.open(url, '_blank'); }
 async function openSummaryFile(fileId) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); window.open(URL.createObjectURL(blob), '_blank'); }
 async function downloadSummaryFile(fileId, fileName) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); }
@@ -501,6 +821,7 @@ function openSettings() {
       <p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل على المفتاح من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
       <button class="btn full" onclick="saveGeminiSettings()">حفظ</button></div>`;
 }
+
 async function saveGeminiSettings() {
   db.settings.geminiKey = document.getElementById('geminiKey').value.trim();
   db.settings.geminiModel = document.getElementById('geminiModel').value;
@@ -636,7 +957,7 @@ async function saveAISummary(sourceId) {
 async function generateCardsFromSummary(summaryId) {
   const summary = db.summaries.find(s => s.id === summaryId);
   if (!summary) return alert('الملخص غير موجود');
-  if (!confirm('سيتم إرسال الملخص إلى Gemini لتوليد بطاقات (سؤال/جواب). متابعة؟')) return;
+  if (!confirm('سيتم إرسال الملخص إلى Gemini لتوليد بطاقات. متابعة؟')) return;
   document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🃏 توليد بطاقات</h2><div class="loading"><div class="spinner"></div>Gemini يولّد البطاقات...</div>`;
   const prompt = `أنت مساعد تعليمي. حوّل الملخص التالي إلى بطاقات مراجعة (سؤال/جواب) بصيغة JSON فقط، بدون أي نص إضافي خارج JSON:
 
@@ -662,14 +983,14 @@ ${summary.content}
     const parsed = JSON.parse(cleaned);
     const cards = parsed.cards || parsed.questions || parsed;
     if (!Array.isArray(cards) || cards.length === 0) return alert('لم يتم توليد بطاقات صالحة');
-    const today = new Date().toISOString().split('T')[0];
+    const today = getToday();
     let added = 0;
     cards.forEach(c => {
       const q = c.question || c.q; const a = c.answer || c.a;
       if (q && a) { db.cards.push({ id: Date.now() + Math.random(), sourceId: summary.sourceId, question: q.trim(), answer: a.trim(), box: 1, nextReview: today }); added++; }
     });
     await saveDB();
-    alert(`✅ تم توليد ${added} بطاقة وإضافتها للمصدر`);
+    alert(`✅ تم توليد ${added} بطاقة`);
     openSource(summary.sourceId);
   } catch (e) {
     document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🃏 توليد بطاقات</h2><div class="empty"><div class="big">❌</div><p>فشل التوليد: ${e.message}</p><button class="btn small gray" onclick="openSource(${summary.sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
@@ -701,7 +1022,7 @@ function previewSummaryPDF(summaryId) {
       <button class="btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
       <button class="btn gray" onclick="openSource(${summary.sourceId})">→ رجوع</button>
     </div>
-    <div id="printableSummary" style="background:white; padding:24px; border-radius:12px; line-height:1.9; font-size:15px;">
+    <div id="printableSummary" style="background:white; padding:24px; border-radius:12px; line-height:1.9; font-size:15px; color:#1a2332;">
       <div style="text-align:center; border-bottom:2px solid #14a37f; padding-bottom:12px; margin-bottom:20px;">
         <h1 style="font-size:22px; color:#0d7a5f; margin-bottom:4px;">${src ? src.title : 'ملخص'}</h1>
         <p style="font-size:12px; color:#5a6a7e;">${src ? src.domain + ' — ' + src.type : ''} | ${new Date(summary.createdAt).toLocaleDateString('ar-EG')}</p>
@@ -724,8 +1045,28 @@ function renderStats() {
   const totalCards = db.cards.length;
   const mastered = db.cards.filter(c => c.box >= 4).length;
   const masteredPct = totalCards === 0 ? 0 : Math.round(mastered / totalCards * 100);
+  const totalTasks = db.tasks.length;
+  const doneTasks = db.tasks.filter(t => t.done).length;
+
   let html = `<h2 style="font-size:18px; margin-bottom:12px;">📊 إحصائياتي</h2>`;
-  html += `<div class="card" style="cursor:default;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>التقدم العام</b><span style="color:#14a37f; font-weight:bold;">${masteredPct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${masteredPct}%"></div></div><p style="font-size:12px; color:#5a6a7e; margin-top:8px;">${mastered} بطاقة متقنة من ${totalCards}</p></div>`;
+
+  html += `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>🔥 السلسلة الحالية</b><span style="color:#ff6b35; font-weight:bold;">${db.streaks.current || 0} يوم</span></div>
+    <p style="font-size:12px; color:#5a6a7e;">أطول سلسلة: ${db.streaks.longest || 0} يوم</p>
+  </div>`;
+
+  html += `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>التقدم العام في البطاقات</b><span style="color:#14a37f; font-weight:bold;">${masteredPct}%</span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${masteredPct}%"></div></div>
+    <p style="font-size:12px; color:#5a6a7e; margin-top:8px;">${mastered} بطاقة متقنة من ${totalCards}</p>
+  </div>`;
+
+  html += `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>📋 المهام</b><span style="color:#14a37f; font-weight:bold;">${doneTasks}/${totalTasks}</span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${totalTasks === 0 ? 0 : Math.round(doneTasks/totalTasks*100)}%"></div></div>
+    <p style="font-size:12px; color:#5a6a7e; margin-top:8px;">${doneTasks} مهمة منجزة من ${totalTasks}</p>
+  </div>`;
+
   db.domains.forEach(d => {
     const domainSources = db.sources.filter(s => s.domain === d.name);
     const domainCards = db.cards.filter(c => domainSources.some(s => s.id === c.sourceId));
@@ -739,7 +1080,7 @@ function renderStats() {
 // ==================== المراجعة ====================
 let reviewQueue = [], reviewIndex = 0;
 function renderReview() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getToday();
   reviewQueue = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
   reviewIndex = 0;
   const container = document.getElementById('reviewContent');
@@ -748,7 +1089,11 @@ function renderReview() {
 }
 function showReviewCard() {
   const container = document.getElementById('reviewContent');
-  if (reviewIndex >= reviewQueue.length) { container.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderReview()" style="margin-top:12px;">إعادة</button></div>`; return; }
+  if (reviewIndex >= reviewQueue.length) {
+    markDailyDone();
+    container.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderReview()" style="margin-top:12px;">إعادة</button></div>`;
+    return;
+  }
   const card = reviewQueue[reviewIndex];
   container.innerHTML = `<div class="card" style="cursor:default;"><div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div><h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3><div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div><div id="reviewActions" style="margin-top:12px;"><button class="btn full" onclick="showAnswer()">أظهر الجواب</button></div></div>`;
 }
@@ -790,8 +1135,7 @@ function showAddCard() {
 async function saveCard() {
   const q = document.getElementById('cardQ').value.trim(), a = document.getElementById('cardA').value.trim();
   if (!q || !a) return alert('أكمل السؤال والجواب');
-  const today = new Date().toISOString().split('T')[0];
-  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
+  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: getToday() });
   await saveDB(); openSource(currentSourceId);
 }
 
@@ -802,7 +1146,7 @@ function showBulkAdd() {
 async function saveBulkCards() {
   const text = document.getElementById('bulkText').value.trim();
   if (!text) return alert('الصق النص');
-  let added = 0; const today = new Date().toISOString().split('T')[0];
+  let added = 0; const today = getToday();
   try {
     const parsed = JSON.parse(text);
     const list = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.cards || []);
@@ -828,7 +1172,7 @@ async function deleteCard(cardId) {
 }
 async function deleteSummary(summaryId) {
   const summary = db.summaries.find(s => s.id === summaryId); if (!summary) return;
-  if (!confirm('حذف هذا الملخص؟ (البطاقات المرتبطة به لن تُحذف)')) return;
+  if (!confirm('حذف هذا الملخص؟')) return;
   if (summary.fileId) await deleteData(summary.fileId);
   db.summaries = db.summaries.filter(s => s.id !== summaryId);
   await saveDB(); openSource(currentSourceId);
@@ -847,6 +1191,7 @@ async function deleteSource(id) {
   db.sources = db.sources.filter(s => s.id !== id);
   db.summaries = db.summaries.filter(s => s.sourceId !== id);
   db.cards = db.cards.filter(c => c.sourceId !== id);
+  db.tasks = db.tasks.filter(t => t.sourceId !== id);
   await saveDB(); currentView = 'domain-detail'; renderDomains();
 }
 
@@ -862,18 +1207,37 @@ function importData(event) {
   reader.onload = async (e) => {
     try {
       const data = JSON.parse(e.target.result);
-      if (data.domains && data.sources) { db = data; if (!db.settings) db.settings = {}; await saveDB(); alert('✅ تم الاستيراد'); currentView = 'domains-main'; renderNow(); renderDomains(); }
-      else alert('❌ ملف غير صالح');
+      if (data.domains && data.sources) {
+        db = data;
+        if (!db.settings) db.settings = {};
+        if (!db.tasks) db.tasks = [];
+        if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null };
+        if (!db.dailyDone) db.dailyDone = {};
+        await saveDB();
+        alert('✅ تم الاستيراد');
+        currentView = 'domains-main'; renderNow(); renderDomains();
+      } else alert('❌ ملف غير صالح');
     } catch(err) { alert('❌ خطأ في القراءة'); }
   };
   reader.readAsText(file);
 }
 
 // ==================== Service Worker ====================
-if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).then(() => navigator.serviceWorker.register('service-worker.js')).catch(console.log); }
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()))
+    .then(() => navigator.serviceWorker.register('service-worker.js')).catch(console.log);
+}
 
 // ==================== البدء ====================
-(async () => { await loadDB(); history.replaceState({ screen: 'now', view: 'domains-main' }, '', ''); renderNow(); })();
+(async () => {
+  await loadDB();
+  if (db.settings.darkMode) {
+    document.body.classList.add('dark');
+    document.getElementById('darkModeBtn').textContent = '☀️';
+  }
+  history.replaceState({ screen: 'now', view: 'domains-main' }, '', '');
+  renderNow();
+})();
 </script>
 </body>
 </html>
