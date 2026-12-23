@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; transition: background 0.3s, color 0.3s; }
   body.dark { background: #121a24; color: #e5e9f0; }
   body.dark .card, body.dark .domain-item, body.dark nav, body.dark .stat-box, body.dark input, body.dark select, body.dark textarea { background: #1e2a38; color: #e5e9f0; border-color: #2e3d4f; }
   body.dark .summary-box, body.dark .card-item, body.dark .file-row, body.dark .task-item, body.dark .search-result, body.dark .quran-ayah { background: #253345; }
@@ -95,6 +95,8 @@
   .quran-scope { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; border-right: 4px solid #14a37f; }
   .quran-scope.due { border-right-color: #e53935; }
   body.dark .quran-scope { background: #1e2a38; }
+  .surah-check-row { display: flex; align-items: center; gap: 8px; padding: 6px; cursor: pointer; border-bottom: 1px solid #f0f3f5; }
+  body.dark .surah-check-row { border-bottom-color: #2e3d4f; }
 </style>
 </head>
 <body>
@@ -315,82 +317,167 @@ async function toggleTask(id) {
 function getNextWeekday(fromDate, allowedDays) { const d = new Date(fromDate); for (let i = 1; i <= 7; i++) { d.setDate(d.getDate() + 1); if (allowedDays.includes(d.getDay())) return d.toISOString().split('T')[0]; } return addDays(fromDate, 1); }
 async function deleteTask(id) { if (!confirm('حذف هذه المهمة؟')) return; db.tasks = db.tasks.filter(t => t.id !== id); await saveDB(); renderNow(); }
 
-// ==================== القرآن: جلب النص + الصوت ====================
+// ==================== القرآن: الصوت ====================
 let currentAudio = null;
 function stopAudio() { if (currentAudio) { currentAudio.pause(); currentAudio = null; } }
-
-function getAyahAudioUrl(surah, ayah) {
-  // الشيخ ماهر المعيقلي - everyayah.com
-  const s = String(surah).padStart(3, '0');
-  const a = String(ayah).padStart(3, '0');
-  return `https://everyayah.com/data/MaherAlMuaiqly128kbps/${s}${a}.mp3`;
-}
-
+function getAyahAudioUrl(surah, ayah) { const s = String(surah).padStart(3, '0'); const a = String(ayah).padStart(3, '0'); return `https://everyayah.com/data/MaherAlMuaiqly128kbps/${s}${a}.mp3`; }
 async function playAyahAudio(surah, ayah, btnElement) {
   stopAudio();
   const url = getAyahAudioUrl(surah, ayah);
   currentAudio = new Audio(url);
   if (btnElement) btnElement.textContent = '⏸️ جاري التشغيل...';
-  currentAudio.play().catch(e => { alert('فشل تشغيل الصوت. تحقق من الإنترنت.'); if (btnElement) btnElement.textContent = '🔊 استمع'; });
-  currentAudio.onended = () => { if (btnElement) btnElement.textContent = '🔊 استمع'; currentAudio = null; };
+  currentAudio.play().catch(e => { alert('فشل تشغيل الصوت. تحقق من الإنترنت.'); if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)'; });
+  currentAudio.onended = () => { if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)'; currentAudio = null; };
 }
 
+// ==================== القرآن: الجلب ====================
 async function fetchSurahAyahs(surahNum) {
   const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/quran-uthmani`);
   if (!res.ok) throw new Error('فشل جلب السورة: ' + res.status);
   const json = await res.json();
-  return json.data.ayahs.map(a => ({ number: a.numberInSurah, text: a.text }));
+  return json.data.ayahs.map(a => ({ number: a.numberInSurah, text: a.text, page: a.page || 0 }));
 }
 
-// ==================== إضافة نطاق قرآن ====================
+// ==================== القرآن: إضافة أوراد (متعدد + تقسيم) ====================
 function openAddQuranScope() {
-  const surahOptions = SURAHS.map(([id, name, count]) => `<option value="${id}" data-count="${count}">${id}. ${name} (${count} آية)</option>`).join('');
+  const surahCheckboxes = SURAHS.map(([id, name, count]) => `
+    <label class="surah-check-row">
+      <input type="checkbox" class="surahCheck" value="${id}" data-count="${count}" data-name="${name}" style="width:auto; margin:0;">
+      <span style="font-size:14px;">${id}. ${name} <span style="color:#8a99ae; font-size:11px;">(${count} آية)</span></span>
+    </label>`).join('');
+
   document.getElementById('reviewContent').innerHTML = `
-    <h2 style="font-size:18px; margin-bottom:12px;">🕌 إضافة نطاق ورد جديد</h2>
+    <h2 style="font-size:18px; margin-bottom:12px;">🕌 إضافة أوراد جديدة</h2>
+
+    <h3 style="font-size:15px; margin-bottom:8px;">📖 السور المحفوظة كاملة</h3>
+    <p style="font-size:12px; color:#8a99ae; margin-bottom:8px;">اختر السور التي حفظتها كاملة:</p>
+    <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+      <button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = true)">تحديد الكل</button>
+      <button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = false)">إلغاء الكل</button>
+      <button class="btn small" onclick="quickSelectJuzAmma()">جزء عمّ</button>
+    </div>
+    <div style="max-height:250px; overflow-y:auto; border:1px solid #d0d8e0; border-radius:8px; margin-bottom:12px; background:white;">
+      ${surahCheckboxes}
+    </div>
+
+    <h3 style="font-size:15px; margin-bottom:8px;">✂️ أو نطاق محدد (سورة جزئية)</h3>
     <label class="form-label">السورة</label>
-    <select id="quranSurah" onchange="updateAyahInputs()">${surahOptions}</select>
+    <select id="quranSurah">${SURAHS.map(([id, name, count]) => `<option value="${id}" data-count="${count}">${id}. ${name} (${count})</option>`).join('')}</select>
     <label class="form-label">من آية</label>
-    <input id="quranFrom" type="number" value="1" min="1" max="7">
+    <input id="quranFrom" type="number" value="1" min="1">
     <label class="form-label">إلى آية</label>
-    <input id="quranTo" type="number" value="7" min="1" max="7">
-    <button class="btn full" onclick="saveQuranScope()">💾 حفظ وجلب النص</button>
+    <input id="quranTo" type="number" value="7" min="1">
+
+    <h3 style="font-size:15px; margin:16px 0 8px;">⚙️ إعدادات التقسيم</h3>
+    <label class="form-label">طريقة تقسيم الأوراد</label>
+    <select id="quranDivision">
+      <option value="byPage">حسب الصفحات (1 صفحة = ورد)</option>
+      <option value="byPage2">2 صفحات لكل ورد</option>
+      <option value="byPage5">5 صفحات لكل ورد</option>
+      <option value="by5">كل 5 آيات</option>
+      <option value="by10">كل 10 آيات</option>
+      <option value="whole">نطاق واحد (بدون تقسيم)</option>
+    </select>
+
+    <label class="form-label">عدد الأوراد في اليوم</label>
+    <select id="quranPortionsPerDay">
+      <option value="1">1 ورد يومياً</option>
+      <option value="2" selected>2 ورد يومياً</option>
+      <option value="3">3 أوراد يومياً</option>
+      <option value="5">5 أوراد يومياً</option>
+      <option value="10">10 أوراد يومياً</option>
+    </select>
+
+    <button class="btn full" onclick="saveQuranScopes()" style="margin-top:8px;">💾 حفظ وإنشاء الأوراد</button>
     <button class="btn full gray" onclick="switchReviewMode('quran')" style="margin-top:8px;">إلغاء</button>`;
-  updateAyahInputs();
 }
 
-function updateAyahInputs() {
-  const sel = document.getElementById('quranSurah');
-  if (!sel) return;
-  const count = parseInt(sel.options[sel.selectedIndex].dataset.count);
-  document.getElementById('quranFrom').max = count;
-  document.getElementById('quranTo').max = count;
-  if (parseInt(document.getElementById('quranTo').value) > count) document.getElementById('quranTo').value = count;
+function quickSelectJuzAmma() {
+  document.querySelectorAll('.surahCheck').forEach(el => {
+    const num = parseInt(el.value);
+    if (num >= 78 && num <= 114) el.checked = true;
+  });
 }
 
-async function saveQuranScope() {
-  const surahNum = parseInt(document.getElementById('quranSurah').value);
-  const from = parseInt(document.getElementById('quranFrom').value);
-  const to = parseInt(document.getElementById('quranTo').value);
-  if (from < 1 || to < from) return alert('نطاق غير صالح');
-  const surahInfo = SURAHS.find(s => s[0] === surahNum);
-  if (to > surahInfo[2]) return alert('النطاق يتجاوز عدد آيات السورة');
+async function saveQuranScopes() {
+  const division = document.getElementById('quranDivision').value;
+  const portionsPerDay = parseInt(document.getElementById('quranPortionsPerDay').value);
 
-  document.getElementById('reviewContent').innerHTML = `<div class="loading"><div class="spinner"></div>جاري جلب نص السورة من الإنترنت...</div>`;
+  const selections = [];
+  [...document.querySelectorAll('.surahCheck:checked')].forEach(el => {
+    selections.push({ surah: parseInt(el.value), surahName: el.dataset.name, from: 1, to: parseInt(el.dataset.count) });
+  });
+
+  const rSurah = parseInt(document.getElementById('quranSurah').value);
+  const rFrom = parseInt(document.getElementById('quranFrom').value);
+  const rTo = parseInt(document.getElementById('quranTo').value);
+  const rInfo = SURAHS.find(s => s[0] === rSurah);
+  if (rFrom && rTo && rFrom <= rTo && (rFrom > 1 || rTo < rInfo[2]) && !selections.some(s => s.surah === rSurah)) {
+    selections.push({ surah: rSurah, surahName: rInfo[1], from: rFrom, to: rTo });
+  }
+
+  if (selections.length === 0) return alert('اختر سورة واحدة على الأقل');
+  selections.sort((a, b) => a.surah - b.surah);
+
+  document.getElementById('reviewContent').innerHTML = `<div class="loading"><div class="spinner"></div>جاري جلب النصوص من الإنترنت (${selections.length} سورة)...</div>`;
+
+  const today = new Date();
+  let globalIndex = 0, totalPortions = 0;
+  const errors = [];
+
   try {
-    const ayahs = await fetchSurahAyahs(surahNum);
-    const range = ayahs.slice(from - 1, to);
-    db.quran.push({
-      id: Date.now(),
-      surah: surahNum, surahName: surahInfo[1],
-      from, to, ayahs: range,
-      box: 1, nextReview: getToday(),
-      createdAt: new Date().toISOString()
-    });
+    for (const sel of selections) {
+      try {
+        const allAyahs = await fetchSurahAyahs(sel.surah);
+        const rangeAyahs = allAyahs.slice(sel.from - 1, sel.to);
+        let groups = [];
+
+        if (division === 'whole') {
+          groups = [rangeAyahs];
+        } else if (division.startsWith('byPage')) {
+          const pagesPerPortion = parseInt(division.replace('byPage', '')) || 1;
+          const byPage = {};
+          rangeAyahs.forEach(a => {
+            const p = a.page || a.number;
+            if (!byPage[p]) byPage[p] = [];
+            byPage[p].push(a);
+          });
+          const pages = Object.values(byPage);
+          for (let i = 0; i < pages.length; i += pagesPerPortion) {
+            groups.push(pages.slice(i, i + pagesPerPortion).flat());
+          }
+        } else {
+          const count = parseInt(division.replace('by', ''));
+          for (let i = 0; i < rangeAyahs.length; i += count) {
+            groups.push(rangeAyahs.slice(i, i + count));
+          }
+        }
+
+        const baseId = Date.now() + Math.random() * 1000;
+        groups.forEach((group, idx) => {
+          const dueDate = new Date(today);
+          dueDate.setDate(dueDate.getDate() + Math.floor(globalIndex / portionsPerDay));
+          db.quran.push({
+            id: baseId + idx * 0.001,
+            surah: sel.surah, surahName: sel.surahName,
+            from: group[0].number, to: group[group.length - 1].number,
+            ayahs: group, box: 1,
+            nextReview: dueDate.toISOString().split('T')[0],
+            createdAt: new Date().toISOString()
+          });
+          globalIndex++; totalPortions++;
+        });
+      } catch(e) {
+        errors.push(sel.surahName + ': ' + e.message);
+      }
+    }
+
     await saveDB();
-    alert(`✅ تم حفظ النطاق: ${surahInfo[1]} ${from}-${to}`);
+    if (errors.length > 0) alert(`✅ ${totalPortions} ورد\n⚠️ فشل:\n${errors.join('\n')}`);
+    else alert(`✅ تم حفظ ${totalPortions} ورد\nمن ${selections.length} سورة\n\nسيتم مراجعة ${portionsPerDay} ورد يومياً`);
     switchReviewMode('quran');
-  } catch (e) {
-    alert('فشل الجلب: ' + e.message + '\nتحقق من الإنترنت');
+  } catch(e) {
+    alert('فشل: ' + e.message);
     switchReviewMode('quran');
   }
 }
@@ -459,22 +546,47 @@ function renderQuranReview() {
   if (quranReviewState) { renderQuranTashih(); return; }
   const today = getToday();
   const dueScopes = db.quran.filter(q => !q.nextReview || q.nextReview <= today);
-  const allScopes = db.quran;
 
-  let html = `<button class="btn full" onclick="openAddQuranScope()" style="margin-bottom:16px;">➕ إضافة نطاق ورد جديد</button>`;
-  if (allScopes.length === 0) {
-    html += `<div class="empty"><div class="big">🕌</div><p>لا توجد أوراد محفوظة</p><p style="font-size:12px; margin-top:8px;">أضف نطاقاً (سورة + آيات) لبدء المراجعة</p></div>`;
-  } else {
-    if (dueScopes.length > 0) {
-      html += `<div style="font-size:13px; color:#e53935; font-weight:bold; margin-bottom:8px;">🔴 مستحق اليوم (${dueScopes.length})</div>`;
-      dueScopes.forEach(q => html += renderQuranScopeItem(q, true));
-    }
-    const futureScopes = allScopes.filter(q => q.nextReview && q.nextReview > today);
-    if (futureScopes.length > 0) {
-      html += `<div style="font-size:13px; color:#5a6a7e; font-weight:bold; margin:16px 0 8px;">⏳ قادم (${futureScopes.length})</div>`;
-      futureScopes.forEach(q => html += renderQuranScopeItem(q, false));
-    }
+  let html = `<div class="card" style="cursor:default; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-around; text-align:center;">
+      <div><div style="font-size:24px; font-weight:bold; color:#14a37f;">${db.quran.length}</div><div style="font-size:12px; color:#5a6a7e;">إجمالي الأوراد</div></div>
+      <div><div style="font-size:24px; font-weight:bold; color:#e53935;">${dueScopes.length}</div><div style="font-size:12px; color:#5a6a7e;">مستحق اليوم</div></div>
+    </div>
+  </div>`;
+
+  html += `<button class="btn full" onclick="openAddQuranScope()" style="margin-bottom:16px;">➕ إضافة أوراد جديدة</button>`;
+
+  if (db.quran.length === 0) {
+    html += `<div class="empty"><div class="big">🕌</div><p>لا توجد أوراد محفوظة</p><p style="font-size:12px; margin-top:8px;">أضف سوراً أو نطاقات لبدء المراجعة</p></div>`;
+    body.innerHTML = html; return;
   }
+
+  if (dueScopes.length > 0) {
+    html += `<h3 style="font-size:15px; color:#e53935; margin-bottom:8px;">🔴 مستحق اليوم (${dueScopes.length})</h3>`;
+    dueScopes.forEach(q => html += renderQuranScopeItem(q, true));
+  }
+
+  // تجميع حسب السورة
+  const bySurah = {};
+  db.quran.forEach(q => {
+    if (!bySurah[q.surah]) bySurah[q.surah] = { surah: q.surah, name: q.surahName, portions: [] };
+    bySurah[q.surah].portions.push(q);
+  });
+  const groups = Object.values(bySurah).sort((a, b) => a.surah - b.surah);
+
+  html += `<h3 style="font-size:15px; margin:16px 0 8px;">📚 كل الأوراد</h3>`;
+  groups.forEach(g => {
+    const dueInGroup = g.portions.filter(q => !q.nextReview || q.nextReview <= today).length;
+    html += `<details style="background:white; border-radius:10px; padding:12px; margin-bottom:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <summary style="cursor:pointer; font-weight:bold; color:#0d7a5f; font-size:14px;">
+        🕌 ${g.name} (${g.portions.length} ورد${dueInGroup > 0 ? ' — ' + dueInGroup + ' مستحق' : ''})
+      </summary>
+      <div style="margin-top:8px;">
+        <button class="btn small red" onclick="deleteQuranSurah(${g.surah})" style="margin-bottom:8px;">🗑️ حذف كل أوراد السورة</button>`;
+    g.portions.forEach(q => html += renderQuranScopeItem(q, !q.nextReview || q.nextReview <= today));
+    html += `</div></details>`;
+  });
+
   body.innerHTML = html;
 }
 
@@ -504,11 +616,7 @@ function renderQuranTashih() {
   const scope = db.quran.find(q => q.id === state.scopeId);
   if (!scope) { quranReviewState = null; renderQuranReview(); return; }
 
-  if (state.index >= scope.ayahs.length) {
-    // انتهى النطاق → احفظ التقييمات
-    finishQuranScope();
-    return;
-  }
+  if (state.index >= scope.ayahs.length) { finishQuranScope(); return; }
 
   const ayah = scope.ayahs[state.index];
   const total = scope.ayahs.length;
@@ -529,10 +637,7 @@ function renderQuranTashih() {
   body.innerHTML = html;
 }
 
-function quranShowText() {
-  quranReviewState.showing = true;
-  renderQuranTashih();
-}
+function quranShowText() { quranReviewState.showing = true; renderQuranTashih(); }
 
 async function quranRate(rating) {
   const state = quranReviewState;
@@ -541,12 +646,7 @@ async function quranRate(rating) {
   state.index++;
   state.showing = false;
   stopAudio();
-
-  if (state.index >= scope.ayahs.length) {
-    // انتهى النطاق → احفظ التقييمات
-    await finishQuranScope();
-    return;
-  }
+  if (state.index >= scope.ayahs.length) { await finishQuranScope(); return; }
   renderQuranTashih();
 }
 
@@ -555,7 +655,6 @@ async function finishQuranScope() {
   const scope = db.quran.find(q => q.id === state.scopeId);
   if (!scope) { quranReviewState = null; renderQuranReview(); return; }
 
-  // احسب التقييم الإجمالي
   const ratings = state.ratings;
   const forgotCount = ratings.filter(r => r === 'forgot').length;
   const hardCount = ratings.filter(r => r === 'hard').length;
@@ -566,10 +665,9 @@ async function finishQuranScope() {
   else if (hardCount > ratings.length / 2) finalRating = 'hard';
   else finalRating = 'good';
 
-  // تحديث صندوق التكرار
-  if (finalRating === 'forgot') { scope.box = 1; }
-  else if (finalRating === 'hard') { scope.box = Math.max(1, (scope.box || 1)); }
-  else { scope.box = Math.min((scope.box || 1) + 1, 5); }
+  if (finalRating === 'forgot') scope.box = 1;
+  else if (finalRating === 'hard') scope.box = Math.max(1, scope.box || 1);
+  else scope.box = Math.min((scope.box || 1) + 1, 5);
 
   const days = [1, 3, 7, 14, 30];
   const today = new Date();
@@ -579,15 +677,22 @@ async function finishQuranScope() {
   markDailyDone();
   await saveDB();
 
-  const summary = `<div class="card" style="cursor:default; text-align:center;">
+  const completedId = state.scopeId;
+  const remaining = db.quran.filter(q => q.id !== completedId && (!q.nextReview || q.nextReview <= getToday()));
+
+  let html = `<div class="card" style="cursor:default; text-align:center;">
     <div style="font-size:48px; margin-bottom:12px;">✅</div>
-    <h3>أنجزت النطاق: ${scope.surahName} ${scope.from}-${scope.to}</h3>
+    <h3>أنجزت: ${scope.surahName} ${scope.from}-${scope.to}</h3>
     <p style="font-size:14px; color:#5a6a7e; margin:12px 0;">نسيت: ${forgotCount} | تعثرت: ${hardCount} | متقن: ${goodCount}</p>
-    <p style="font-size:13px; color:#14a37f; font-weight:bold;">📅 المراجعة القادمة: ${scope.nextReview}</p>
-    <button class="btn" onclick="quranReviewState = null; renderQuranReview();" style="margin-top:12px;">→ رجوع للقائمة</button>
-  </div>`;
+    <p style="font-size:13px; color:#14a37f; font-weight:bold;">📅 المراجعة القادمة: ${scope.nextReview}</p>`;
+
+  if (remaining.length > 0) {
+    html += `<button class="btn full" onclick="quranReviewState = null; startQuranTashih(${remaining[0].id});" style="margin-top:12px;">➡️ الورد التالي (${remaining.length} متبقي)</button>`;
+  }
+  html += `<button class="btn full gray" onclick="quranReviewState = null; renderQuranReview();" style="margin-top:8px;">قائمة الأوراد</button></div>`;
+
   quranReviewState = null;
-  document.getElementById('reviewBody').innerHTML = summary;
+  document.getElementById('reviewBody').innerHTML = html;
 }
 
 function quranCancel() { stopAudio(); quranReviewState = null; renderQuranReview(); }
@@ -595,6 +700,15 @@ function quranCancel() { stopAudio(); quranReviewState = null; renderQuranReview
 async function deleteQuranScope(id) {
   if (!confirm('حذف هذا النطاق؟')) return;
   db.quran = db.quran.filter(q => q.id !== id);
+  await saveDB();
+  renderQuranReview();
+}
+
+async function deleteQuranSurah(surahNum) {
+  const portions = db.quran.filter(q => q.surah === surahNum);
+  if (portions.length === 0) return;
+  if (!confirm(`حذف ${portions.length} ورد من سورة ${portions[0].surahName}؟`)) return;
+  db.quran = db.quran.filter(q => q.surah !== surahNum);
   await saveDB();
   renderQuranReview();
 }
@@ -619,7 +733,7 @@ async function renderNow() {
   if (dueQuran.length > 0) {
     list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review'); setTimeout(() => { reviewMode = 'quran'; renderReview(); }, 100);">
       <div class="label">🔴 ورد القرآن مستحق</div>
-      <h3>مراجعة ${dueQuran.length} نطاق</h3>
+      <h3>مراجعة ${dueQuran.length} ورد</h3>
       <p>اضغط للبدء (صوت المعيقلي)</p>
     </div>`;
   }
@@ -640,7 +754,7 @@ async function renderNow() {
   });
 }
 
-// ==================== مجالاتي (نفس السابق) ====================
+// ==================== مجالاتي ====================
 function renderDomains() {
   const view = document.getElementById('domainsView');
   if (currentView === 'domains-main') {
