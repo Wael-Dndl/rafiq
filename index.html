@@ -1520,19 +1520,21 @@ async function renderNow() {
 // ============================================================
 // ==================== 13. شاشة مجالاتي ====================
 // ============================================================
-
+/** عرض شاشة مجالاتي (تدعم الفتح بالإيموجي والمسافات) */
 function renderDomains() {
   const view = document.getElementById('domainsView');
   
-  // عرض المجالات الرئيسية
+  // ---------- عرض المجالات ----------
   if (currentView === 'domains-main') {
     let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <h2 style="font-size:18px;">📚 مجالاتي</h2>
       <button class="btn small gray" onclick="openDomainManager()">⚙️ إدارة</button>
     </div>`;
+    
     db.domains.forEach(d => {
       const count = db.sources.filter(s => s.domain === d.name).length;
-      html += `<div class="domain-item" onclick="openDomain('${d.name}')">
+      // نستخدم id بدلاً من name (أكثر أماناً)
+      html += `<div class="domain-item" onclick="openDomainById(${d.id})">
         <div>
           <div class="name">${d.icon} ${d.name}</div>
           <div class="count">${count} مصدر</div>
@@ -1544,7 +1546,7 @@ function renderDomains() {
     return;
   }
   
-  // عرض مصادر مجال معين
+  // ---------- عرض مصادر مجال ----------
   if (currentView === 'domain-detail') {
     const sources = db.sources.filter(s => s.domain === currentDomain);
     let html = `<h2 style="font-size:18px; margin-bottom:12px;">${currentDomain}</h2>`;
@@ -1566,11 +1568,21 @@ function renderDomains() {
     return;
   }
   
-  // عرض تفاصيل مصدر
+  // ---------- عرض تفاصيل مصدر ----------
   if (currentView === 'source-detail') {
     renderSourceDetail();
   }
 }
+
+// فتح مجال بالـ id (أكثر أماناً من الاسم)
+window.openDomainById = function(id) {
+  const d = db.domains.find(x => x.id === id);
+  if (!d) return;
+  currentDomain = d.name;
+  currentView = 'domain-detail';
+  history.pushState({ screen: 'domains', view: 'domain-detail', domain: d.name }, '');
+  renderDomains();
+};
 
 /** عرض تفاصيل مصدر كاملة */
 function renderSourceDetail() {
