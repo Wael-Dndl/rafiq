@@ -11,20 +11,29 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
+  /* ==================== التنسيقات الأساسية ==================== */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; color: #1a2332; padding-bottom: 80px; transition: background 0.3s, color 0.3s; }
+  
+  /* ==================== الوضع الليلي ==================== */
   body.dark { background: #121a24; color: #e5e9f0; }
   body.dark .card, body.dark .domain-item, body.dark nav, body.dark .stat-box, body.dark input, body.dark select, body.dark textarea { background: #1e2a38; color: #e5e9f0; border-color: #2e3d4f; }
   body.dark .summary-box, body.dark .card-item, body.dark .file-row, body.dark .task-item, body.dark .search-result, body.dark .quran-ayah { background: #253345; }
   body.dark .btn.gray { background: #2e3d4f; color: #e5e9f0; }
   body.dark .empty { color: #7a8a9e; }
+  
+  /* ==================== الهيدر ==================== */
   header { background: linear-gradient(135deg, #0d7a5f, #14a37f); color: white; padding: 16px; text-align: center; position: relative; }
   header h1 { font-size: 20px; margin-bottom: 4px; }
   header p { font-size: 13px; opacity: 0.9; }
   .header-actions { position: absolute; top: 16px; left: 16px; display: flex; gap: 6px; }
   .header-actions button { background: rgba(255,255,255,0.25); border: none; color: white; padding: 6px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+  
+  /* ==================== الشاشات ==================== */
   .screen { display: none; padding: 16px; }
   .screen.active { display: block; }
+  
+  /* ==================== البطاقات ==================== */
   .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-right: 4px solid #14a37f; }
   .card.clickable { cursor: pointer; }
   .card.urgent { border-right-color: #e53935; }
@@ -36,20 +45,30 @@
   .card.info .label { color: #1e88e5; }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
   .card p { font-size: 13px; color: #5a6a7e; margin-bottom: 10px; }
+  
+  /* ==================== الأزرار ==================== */
   .btn { display: inline-block; background: #14a37f; color: white; padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; font-weight: bold; }
   .btn.full { width: 100%; padding: 12px; font-size: 15px; }
   .btn.gray { background: #e0e5ec; color: #1a2332; }
   .btn.small { padding: 6px 12px; font-size: 12px; }
   .btn.red { background: #e53935; }
   .btn.blue { background: #1e88e5; }
+  .btn.green { background: #14a37f; }
+  .btn.orange { background: #fb8c00; }
+  
+  /* ==================== المجالات ==================== */
   .domain-item { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
   .domain-item .name { font-size: 16px; font-weight: bold; }
   .domain-item .count { font-size: 13px; color: #5a6a7e; }
   .badge { background: #14a37f; color: white; border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  
+  /* ==================== الشريط السفلي ==================== */
   nav { position: fixed; bottom: 0; right: 0; left: 0; background: white; display: flex; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); z-index: 10; }
   nav button { background: none; border: none; padding: 8px 10px; font-size: 11px; color: #5a6a7e; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   nav button.active { color: #14a37f; font-weight: bold; }
   nav button .icon { font-size: 20px; }
+  
+  /* ==================== عناصر أخرى ==================== */
   .empty { text-align: center; padding: 40px 20px; color: #8a99ae; }
   .empty .big { font-size: 48px; margin-bottom: 12px; }
   .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
@@ -69,25 +88,37 @@
   .spinner { border: 3px solid #e0e5ec; border-top: 3px solid #14a37f; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  
+  /* ==================== شريط السلسلة ==================== */
   .streak-bar { background: linear-gradient(135deg, #ff6b35, #ff9800); color: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(255,107,53,0.3); }
   .streak-bar .fire { font-size: 20px; }
   .streak-bar .count { font-size: 18px; font-weight: bold; }
   .streak-bar .label { font-size: 12px; opacity: 0.95; }
+  
+  /* ==================== المهام ==================== */
   .task-item { background: #f5f7fa; padding: 10px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .task-item .title { flex: 1; font-size: 14px; }
   .task-item .meta { font-size: 11px; color: #8a99ae; }
   .priority-urgent { border-right: 3px solid #e53935; padding-right: 8px; }
   .priority-important { border-right: 3px solid #fb8c00; padding-right: 8px; }
   .priority-normal { border-right: 3px solid #14a37f; padding-right: 8px; }
+  
+  /* ==================== البحث ==================== */
   .search-result { background: #f5f7fa; padding: 10px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
   .search-category { font-size: 12px; color: #14a37f; font-weight: bold; margin-bottom: 4px; }
+  
+  /* ==================== التفاصيل المنسدلة ==================== */
   details summary { cursor: pointer; font-weight: bold; color: #14a37f; padding: 8px 0; }
   details[open] summary { margin-bottom: 8px; }
+  
+  /* ==================== تبويبات المراجعة ==================== */
   .review-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
   .review-tabs button { flex: 1; padding: 12px; border-radius: 10px; border: 2px solid #e0e5ec; background: white; font-size: 14px; cursor: pointer; font-weight: bold; color: #5a6a7e; }
   .review-tabs button.active { border-color: #14a37f; color: #14a37f; background: #e8f5f1; }
   body.dark .review-tabs button { background: #1e2a38; border-color: #2e3d4f; color: #7a8a9e; }
   body.dark .review-tabs button.active { background: #253345; color: #14a37f; border-color: #14a37f; }
+  
+  /* ==================== القرآن ==================== */
   .quran-ayah { background: #fff9e6; padding: 24px 20px; border-radius: 12px; text-align: center; font-size: 24px; line-height: 2.2; font-family: 'Amiri', 'Traditional Arabic', serif; margin-bottom: 12px; border: 2px solid #ffd54f; min-height: 120px; display: flex; align-items: center; justify-content: center; }
   body.dark .quran-ayah { background: #2a3545; border-color: #5a4a1a; color: #e5e9f0; }
   .quran-hidden { background: #e0e5ec; color: #8a99ae; font-style: italic; font-size: 16px; font-family: 'Segoe UI', sans-serif; }
@@ -98,18 +129,32 @@
   body.dark .quran-scope { background: #1e2a38; }
   .surah-check-row { display: flex; align-items: center; gap: 8px; padding: 6px; cursor: pointer; border-bottom: 1px solid #f0f3f5; }
   body.dark .surah-check-row { border-bottom-color: #2e3d4f; }
+  
+  /* ==================== التنبيهات ==================== */
   .backup-banner { background: #fff3cd; color: #856404; padding: 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #ffeaa7; }
   body.dark .backup-banner { background: #4a3f1a; color: #ffd54f; border-color: #6b5720; }
   .backup-banner button { background: #ffc107; color: #1a2332; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
   .update-banner { background: #e3f2fd; color: #1565c0; padding: 12px; text-align: center; border-bottom: 2px solid #2196f3; }
   .update-banner button { background: #2196f3; color: white; border: none; padding: 6px 16px; border-radius: 8px; font-weight: bold; margin-right: 8px; cursor: pointer; }
+  
+  /* ==================== عارض PDF ملء الشاشة ==================== */
   .fullscreen-pdf { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #e0e5ec; z-index: 9999; overflow: auto; padding: 8px; }
   .fullscreen-pdf .controls { position: sticky; top: 0; background: white; padding: 8px; border-radius: 8px; margin-bottom: 8px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
   .fullscreen-pdf .close-btn { position: fixed; top: 8px; left: 8px; z-index: 11; background: #e53935; color: white; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  
+  /* ==================== الخيارات (لاختيار من متعدد) ==================== */
+  .mcq-option { background: #f5f7fa; padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 2px solid transparent; font-size: 14px; }
+  .mcq-option:hover { background: #e0e5ec; }
+  .mcq-option.correct { background: #d4edda; border-color: #28a745; }
+  .mcq-option.wrong { background: #f8d7da; border-color: #dc3545; }
+  body.dark .mcq-option { background: #253345; }
+  body.dark .mcq-option.correct { background: #1e4d2b; }
+  body.dark .mcq-option.wrong { background: #4d1e1e; }
 </style>
 </head>
 <body>
 
+<!-- ==================== الهيدر ==================== -->
 <header>
   <div class="header-actions">
     <button onclick="toggleDarkMode()" id="darkModeBtn">🌙</button>
@@ -123,11 +168,13 @@
   <p id="greeting">مركز القيادة الشخصي</p>
 </header>
 
+<!-- ==================== شريط التحديث ==================== -->
 <div id="updateBanner" class="update-banner" style="display:none;">
   <span>🔄 تحديث جديد متاح</span>
   <button onclick="applyUpdate()">تحديث الآن</button>
 </div>
 
+<!-- ==================== شاشة ماذا الآن ==================== -->
 <section id="screen-now" class="screen active">
   <div id="streakBar"></div>
   <div class="stats">
@@ -138,8 +185,10 @@
   <div id="nowList"></div>
 </section>
 
+<!-- ==================== شاشة مجالاتي ==================== -->
 <section id="screen-domains" class="screen"><div id="domainsView"></div></section>
 
+<!-- ==================== شاشة أضف ==================== -->
 <section id="screen-add" class="screen">
   <h2 style="font-size:18px; margin-bottom:12px;">➕ أضف مصدراً جديداً</h2>
   <label class="form-label">العنوان</label>
@@ -157,13 +206,19 @@
   <button class="btn full" onclick="addSource()">حفظ المصدر</button>
 </section>
 
+<!-- ==================== شاشة المراجعة ==================== -->
 <section id="screen-review" class="screen"><div id="reviewContent"></div></section>
+
+<!-- ==================== شاشة الإحصائيات ==================== -->
 <section id="screen-stats" class="screen"><div id="statsView"></div></section>
+
+<!-- ==================== شاشة البحث ==================== -->
 <section id="screen-search" class="screen">
   <input id="searchInput" type="text" placeholder="🔍 ابحث..." oninput="performSearch()">
   <div id="searchResults"></div>
 </section>
 
+<!-- ==================== الشريط السفلي ==================== -->
 <nav>
   <button id="nav-now" class="active" onclick="switchScreen('now')"><span class="icon">🧭</span><span>ماذا الآن؟</span></button>
   <button id="nav-domains" onclick="switchScreen('domains')"><span class="icon">📚</span><span>مجالاتي</span></button>
@@ -173,24 +228,122 @@
 </nav>
 
 <script>
-// ==================== السور ====================
-const SURAHS = [[1,'الفاتحة',7],[2,'البقرة',286],[3,'آل عمران',200],[4,'النساء',176],[5,'المائدة',120],[6,'الأنعام',165],[7,'الأعراف',206],[8,'الأنفال',75],[9,'التوبة',129],[10,'يونس',109],[11,'هود',123],[12,'يوسف',111],[13,'الرعد',43],[14,'إبراهيم',52],[15,'الحجر',99],[16,'النحل',128],[17,'الإسراء',111],[18,'الكهف',110],[19,'مريم',98],[20,'طه',135],[21,'الأنبياء',112],[22,'الحج',78],[23,'المؤمنون',118],[24,'النور',64],[25,'الفرقان',77],[26,'الشعراء',227],[27,'النمل',93],[28,'القصص',88],[29,'العنكبوت',69],[30,'الروم',60],[31,'لقمان',34],[32,'السجدة',30],[33,'الأحزاب',73],[34,'سبأ',54],[35,'فاطر',45],[36,'يس',83],[37,'الصافات',182],[38,'ص',88],[39,'الزمر',75],[40,'غافر',85],[41,'فصلت',54],[42,'الشورى',53],[43,'الزخرف',89],[44,'الدخان',59],[45,'الجاثية',37],[46,'الأحقاف',35],[47,'محمد',38],[48,'الفتح',29],[49,'الحجرات',18],[50,'ق',45],[51,'الذاريات',60],[52,'الطور',49],[53,'النجم',62],[54,'القمر',55],[55,'الرحمن',78],[56,'الواقعة',96],[57,'الحديد',29],[58,'المجادلة',22],[59,'الحشر',24],[60,'الممتحنة',13],[61,'الصف',14],[62,'الجمعة',11],[63,'المنافقون',11],[64,'التغابن',18],[65,'الطلاق',12],[66,'التحريم',12],[67,'الملك',30],[68,'القلم',52],[69,'الحاقة',52],[70,'المعارج',44],[71,'نوح',28],[72,'الجن',28],[73,'المزمل',20],[74,'المدثر',56],[75,'القيامة',40],[76,'الإنسان',31],[77,'المرسلات',50],[78,'النبأ',40],[79,'النازعات',46],[80,'عبس',42],[81,'التكوير',29],[82,'الانفطار',19],[83,'المطففين',36],[84,'الانشقاق',25],[85,'البروج',22],[86,'الطارق',17],[87,'الأعلى',19],[88,'الغاشية',26],[89,'الفجر',30],[90,'البلد',20],[91,'الشمس',15],[92,'الليل',21],[93,'الضحى',11],[94,'الشرح',8],[95,'التين',8],[96,'العلق',19],[97,'القدر',5],[98,'البينة',8],[99,'الزلزلة',8],[100,'العاديات',11],[101,'القارعة',11],[102,'التكاثر',8],[103,'العصر',3],[104,'الهمزة',9],[105,'الفيل',5],[106,'قريش',4],[107,'الماعون',7],[108,'الكوثر',3],[109,'الكافرون',6],[110,'النصر',3],[111,'المسد',5],[112,'الإخلاص',4],[113,'الفلق',5],[114,'الناس',6]];
+// ============================================================
+// ==================== 1. البيانات الأساسية ====================
+// ============================================================
 
-// ==================== IndexedDB ====================
-let dbHandle = null;
-const DB_NAME = 'rafiq_db', STORE = 'data';
-function openDB() { return new Promise((resolve, reject) => { const req = indexedDB.open(DB_NAME, 1); req.onupgradeneeded = (e) => { const db = e.target.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE); }; req.onsuccess = (e) => { dbHandle = e.target.result; resolve(); }; req.onerror = (e) => reject(e); }); }
-function getData(key) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readonly'); const r = tx.objectStore(STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); }
-function setData(key, val) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(val, key); tx.oncomplete = () => res(); }); }
-function deleteData(key) { return new Promise((res) => { const tx = dbHandle.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(key); tx.oncomplete = () => res(); }); }
+// قائمة السور مع عدد الآيات (114 سورة)
+const SURAHS = [
+  [1,'الفاتحة',7],[2,'البقرة',286],[3,'آل عمران',200],[4,'النساء',176],[5,'المائدة',120],
+  [6,'الأنعام',165],[7,'الأعراف',206],[8,'الأنفال',75],[9,'التوبة',129],[10,'يونس',109],
+  [11,'هود',123],[12,'يوسف',111],[13,'الرعد',43],[14,'إبراهيم',52],[15,'الحجر',99],
+  [16,'النحل',128],[17,'الإسراء',111],[18,'الكهف',110],[19,'مريم',98],[20,'طه',135],
+  [21,'الأنبياء',112],[22,'الحج',78],[23,'المؤمنون',118],[24,'النور',64],[25,'الفرقان',77],
+  [26,'الشعراء',227],[27,'النمل',93],[28,'القصص',88],[29,'العنكبوت',69],[30,'الروم',60],
+  [31,'لقمان',34],[32,'السجدة',30],[33,'الأحزاب',73],[34,'سبأ',54],[35,'فاطر',45],
+  [36,'يس',83],[37,'الصافات',182],[38,'ص',88],[39,'الزمر',75],[40,'غافر',85],
+  [41,'فصلت',54],[42,'الشورى',53],[43,'الزخرف',89],[44,'الدخان',59],[45,'الجاثية',37],
+  [46,'الأحقاف',35],[47,'محمد',38],[48,'الفتح',29],[49,'الحجرات',18],[50,'ق',45],
+  [51,'الذاريات',60],[52,'الطور',49],[53,'النجم',62],[54,'القمر',55],[55,'الرحمن',78],
+  [56,'الواقعة',96],[57,'الحديد',29],[58,'المجادلة',22],[59,'الحشر',24],[60,'الممتحنة',13],
+  [61,'الصف',14],[62,'الجمعة',11],[63,'المنافقون',11],[64,'التغابن',18],[65,'الطلاق',12],
+  [66,'التحريم',12],[67,'الملك',30],[68,'القلم',52],[69,'الحاقة',52],[70,'المعارج',44],
+  [71,'نوح',28],[72,'الجن',28],[73,'المزمل',20],[74,'المدثر',56],[75,'القيامة',40],
+  [76,'الإنسان',31],[77,'المرسلات',50],[78,'النبأ',40],[79,'النازعات',46],[80,'عبس',42],
+  [81,'التكوير',29],[82,'الانفطار',19],[83,'المطففين',36],[84,'الانشقاق',25],[85,'البروج',22],
+  [86,'الطارق',17],[87,'الأعلى',19],[88,'الغاشية',26],[89,'الفجر',30],[90,'البلد',20],
+  [91,'الشمس',15],[92,'الليل',21],[93,'الضحى',11],[94,'الشرح',8],[95,'التين',8],
+  [96,'العلق',19],[97,'القدر',5],[98,'البينة',8],[99,'الزلزلة',8],[100,'العاديات',11],
+  [101,'القارعة',11],[102,'التكاثر',8],[103,'العصر',3],[104,'الهمزة',9],[105,'الفيل',5],
+  [106,'قريش',4],[107,'الماعون',7],[108,'الكوثر',3],[109,'الكافرون',6],[110,'النصر',3],
+  [111,'المسد',5],[112,'الإخلاص',4],[113,'الفلق',5],[114,'الناس',6]
+];
 
-let db = { domains: [{ id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' }, { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' }, { id: 5, name: 'كتب ودورات', icon: '📚' }], sources: [], summaries: [], cards: [], tasks: [], quran: [], settings: {}, streaks: { current: 0, longest: 0, lastDate: null }, dailyDone: {}, lastBackup: null };
+// ============================================================
+// ==================== 2. قاعدة البيانات (IndexedDB) ====================
+// ============================================================
 
+let dbHandle = null;               // مقبض قاعدة البيانات
+const DB_NAME = 'rafiq_db';         // اسم قاعدة البيانات
+const STORE = 'data';               // اسم المخزن (Store)
+
+/**
+ * فتح قاعدة البيانات IndexedDB
+ * تنشئ المخزن تلقائياً إذا لم يكن موجوداً
+ */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    req.onsuccess = (e) => { dbHandle = e.target.result; resolve(); };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+/** قراءة قيمة من قاعدة البيانات */
+function getData(key) {
+  return new Promise((res) => {
+    const tx = dbHandle.transaction(STORE, 'readonly');
+    const r = tx.objectStore(STORE).get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  });
+}
+
+/** حفظ قيمة في قاعدة البيانات */
+function setData(key, val) {
+  return new Promise((res) => {
+    const tx = dbHandle.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(val, key);
+    tx.oncomplete = () => res();
+  });
+}
+
+/** حذف قيمة من قاعدة البيانات */
+function deleteData(key) {
+  return new Promise((res) => {
+    const tx = dbHandle.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(key);
+    tx.oncomplete = () => res();
+  });
+}
+
+// ============================================================
+// ==================== 3. الكائن الرئيسي للبيانات ====================
+// ============================================================
+
+let db = {
+  domains: [ // المجالات الافتراضية
+    { id: 1, name: 'العلوم الشرعية', icon: '📖' },
+    { id: 2, name: 'الهندسة', icon: '⚡' },
+    { id: 3, name: 'القرآن الكريم', icon: '🕌' },
+    { id: 4, name: 'البرمجة', icon: '💻' },
+    { id: 5, name: 'كتب ودورات', icon: '📚' }
+  ],
+  sources: [],      // المصادر (الكتب، المتون، الدورات...)
+  summaries: [],    // الملخصات
+  cards: [],        // بطاقات المراجعة
+  tasks: [],        // المهام
+  quran: [],        // أوراد القرآن
+  settings: {},     // الإعدادات
+  streaks: { current: 0, longest: 0, lastDate: null }, // السلاسل
+  dailyDone: {},    // الأيام المنجزة
+  lastBackup: null  // آخر نسخة احتياطية
+};
+
+/** حفظ البيانات في قاعدة البيانات */
 async function saveDB() { await setData('db', db); }
+
+/** تحميل البيانات من قاعدة البيانات */
 async function loadDB() {
   await openDB();
   const stored = await getData('db');
-  if (stored) db = stored;
+  if (stored) db = { ...db, ...stored };
+  
+  // ضمان وجود جميع الحقول (في حال بيانات قديمة)
   if (!db.settings) db.settings = {};
   if (!db.sources) db.sources = [];
   if (!db.summaries) db.summaries = [];
@@ -200,34 +353,75 @@ async function loadDB() {
   if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null };
   if (!db.dailyDone) db.dailyDone = {};
   if (!db.lastBackup) db.lastBackup = null;
-  db.sources.forEach(s => { if (!s.files && s.fileId) { s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }]; delete s.fileId; delete s.fileName; } if (!s.files) s.files = []; });
+  
+  // ترحيل: تحويل fileId (قديم) إلى files array (جديد)
+  db.sources.forEach(s => {
+    if (!s.files && s.fileId) {
+      s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }];
+      delete s.fileId; delete s.fileName;
+    }
+    if (!s.files) s.files = [];
+  });
+  
   await saveDB();
 }
-function getToday() { return new Date().toISOString().split('T')[0]; }
-function addDays(dateStr, days) { const d = new Date(dateStr); d.setDate(d.getDate() + days); return d.toISOString().split('T')[0]; }
 
-// ==================== حماية البيانات ====================
+/** الحصول على تاريخ اليوم (YYYY-MM-DD) */
+function getToday() { return new Date().toISOString().split('T')[0]; }
+
+/** إضافة أيام إلى تاريخ */
+function addDays(dateStr, days) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
+// ============================================================
+// ==================== 4. حماية البيانات ====================
+// ============================================================
+
+/** طلب تخزين دائم من المتصفح (لا يمسح البيانات) */
 async function requestPersistentStorage() {
   if (!navigator.storage || !navigator.storage.persist) return false;
-  try { if (await navigator.storage.persisted()) return true; return await navigator.storage.persist(); } catch { return false; }
+  try {
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch { return false; }
 }
+
+/** إنشاء نسخة احتياطية تلقائية (آخر 3 نسخ) */
 async function createAutoBackup() {
   const backup = { timestamp: new Date().toISOString(), data: JSON.parse(JSON.stringify(db)) };
   const backups = (await getData('auto_backups')) || [];
-  backups.unshift(backup); if (backups.length > 3) backups.length = 3;
+  backups.unshift(backup);
+  if (backups.length > 3) backups.length = 3;
   await setData('auto_backups', backups);
-  db.lastBackup = backup.timestamp; await saveDB();
+  db.lastBackup = backup.timestamp;
+  await saveDB();
   return backup.timestamp;
 }
 
-// ==================== التنقل ====================
-let currentScreen = 'now', currentView = 'domains-main', currentDomain = null, currentSourceId = null;
+// ============================================================
+// ==================== 5. التنقل بين الشاشات ====================
+// ============================================================
+
+let currentScreen = 'now';        // الشاشة الحالية
+let currentView = 'domains-main'; // العرض الحالي داخل المجالات
+let currentDomain = null;         // المجال المفتوح حالياً
+let currentSourceId = null;       // المصدر المفتوح حالياً
+
+/** عرض شاشة معينة */
 function showScreen(name) {
-  stopAudio();
+  stopAudio(); // إيقاف الصوت إن كان يعمل
+  
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
+  
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  const navBtn = document.getElementById('nav-' + name); if (navBtn) navBtn.classList.add('active');
+  const navBtn = document.getElementById('nav-' + name);
+  if (navBtn) navBtn.classList.add('active');
+  
+  // استدعاء دالة العرض المناسبة
   if (name === 'now') renderNow();
   if (name === 'domains') renderDomains();
   if (name === 'review') renderReview();
@@ -235,54 +429,114 @@ function showScreen(name) {
   if (name === 'search') setTimeout(() => document.getElementById('searchInput')?.focus(), 100);
   if (name === 'add') populateDomainSelect();
 }
+
+/** الانتقال إلى شاشة (مع حفظ الحالة في التاريخ) */
 function switchScreen(name) {
   currentScreen = name;
   if (name === 'domains') { currentView = 'domains-main'; currentDomain = null; currentSourceId = null; }
   history.pushState({ screen: name, view: currentView, domain: currentDomain, sourceId: currentSourceId }, '');
   showScreen(name);
 }
+
+// زر الرجوع في الهاتف
 window.addEventListener('popstate', (e) => {
   const s = e.state;
   if (!s) { showScreen('now'); return; }
-  currentScreen = s.screen; currentView = s.view || 'domains-main'; currentDomain = s.domain || null; currentSourceId = s.sourceId || null;
+  currentScreen = s.screen;
+  currentView = s.view || 'domains-main';
+  currentDomain = s.domain || null;
+  currentSourceId = s.sourceId || null;
   showScreen(currentScreen);
 });
 
-// ==================== الوضع الليلي ====================
-function toggleDarkMode() { document.body.classList.toggle('dark'); const isDark = document.body.classList.contains('dark'); db.settings.darkMode = isDark; document.getElementById('darkModeBtn').textContent = isDark ? '☀️' : '🌙'; saveDB(); }
+// ============================================================
+// ==================== 6. الوضع الليلي ====================
+// ============================================================
 
-// ==================== السلاسل ====================
-function markDailyDone() {
-  const today = getToday(); if (db.dailyDone[today]) return;
-  db.dailyDone[today] = true;
-  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  const yKey = yesterday.toISOString().split('T')[0];
-  if (db.streaks.lastDate === yKey || db.streaks.lastDate === today) db.streaks.current = (db.streaks.current || 0) + 1; else db.streaks.current = 1;
-  if (db.streaks.current > (db.streaks.longest || 0)) db.streaks.longest = db.streaks.current;
-  db.streaks.lastDate = today; saveDB();
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  db.settings.darkMode = isDark;
+  document.getElementById('darkModeBtn').textContent = isDark ? '☀️' : '🌙';
+  saveDB();
 }
+
+// ============================================================
+// ==================== 7. السلاسل (Streaks) ====================
+// ============================================================
+
+/** تسجيل إنجاز اليوم */
+function markDailyDone() {
+  const today = getToday();
+  if (db.dailyDone[today]) return;
+  db.dailyDone[today] = true;
+  
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = yesterday.toISOString().split('T')[0];
+  
+  if (db.streaks.lastDate === yKey || db.streaks.lastDate === today) {
+    db.streaks.current = (db.streaks.current || 0) + 1;
+  } else {
+    db.streaks.current = 1;
+  }
+  
+  if (db.streaks.current > (db.streaks.longest || 0)) db.streaks.longest = db.streaks.current;
+  db.streaks.lastDate = today;
+  saveDB();
+}
+
+/** فحص كسر السلسلة */
 function checkStreakBroken() {
   if (!db.streaks.lastDate) return;
-  const today = getToday(); if (db.streaks.lastDate === today) return;
-  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  if (db.streaks.lastDate !== yesterday.toISOString().split('T')[0]) { db.streaks.current = 0; saveDB(); }
+  const today = getToday();
+  if (db.streaks.lastDate === today) return;
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (db.streaks.lastDate !== yesterday.toISOString().split('T')[0]) {
+    db.streaks.current = 0;
+    saveDB();
+  }
 }
+
+/** عرض شريط السلسلة */
 function renderStreakBar() {
   checkStreakBroken();
   const doneToday = db.dailyDone[getToday()] ? true : false;
-  const el = document.getElementById('streakBar'); if (!el) return;
-  el.innerHTML = `<div class="streak-bar"><div><div class="label">${doneToday ? '✅ أنجزت ورد اليوم' : '📖 لم تنجز ورد اليوم بعد'}</div><div class="count">🔥 ${db.streaks.current || 0} يوم متتالي</div></div><div class="fire">${doneToday ? '🏆' : '🎯'}</div></div>`;
+  const el = document.getElementById('streakBar');
+  if (!el) return;
+  el.innerHTML = `<div class="streak-bar">
+    <div>
+      <div class="label">${doneToday ? '✅ أنجزت ورد اليوم' : '📖 لم تنجز ورد اليوم بعد'}</div>
+      <div class="count">🔥 ${db.streaks.current || 0} يوم متتالي</div>
+    </div>
+    <div class="fire">${doneToday ? '🏆' : '🎯'}</div>
+  </div>`;
 }
 
-// ==================== المجالات (إدارة) ====================
+// ============================================================
+// ==================== 8. إدارة المجالات ====================
+// ============================================================
+
+/** ملء قائمة المجالات في شاشة "أضف" */
 function populateDomainSelect() {
   const sel = document.getElementById('newDomain');
   if (!sel) return;
   sel.innerHTML = db.domains.map(d => `<option value="${d.name}">${d.icon} ${d.name}</option>`).join('');
 }
 
+/** عرض مدير المجالات (يظهر في المكان الصحيح) */
 function openDomainManager() {
-  let html = `<div class="card" style="cursor:default;"><h3>📚 إدارة المجالات</h3>`;
+  const targetId = currentScreen === 'domains' ? 'domainsView' : 'nowList';
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  
+  let html = `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0;">📚 إدارة المجالات</h3>
+      <button class="btn small gray" onclick="showScreen('${currentScreen}')">✖ إغلاق</button>
+    </div>`;
+  
   db.domains.forEach(d => {
     const count = db.sources.filter(s => s.domain === d.name).length;
     html += `<div class="task-item" style="margin-bottom:6px;">
@@ -291,16 +545,19 @@ function openDomainManager() {
       <button class="btn small red" onclick="deleteDomain(${d.id})">🗑️</button>
     </div>`;
   });
-  html += `<hr style="margin:12px 0; border:none; border-top:1px solid #e0e5ec;">`;
-  html += `<label class="form-label">اسم المجال الجديد</label>
+  
+  html += `<hr style="margin:12px 0; border:none; border-top:1px solid #e0e5ec;">
+    <label class="form-label">اسم المجال الجديد</label>
     <input id="newDomainName" type="text" placeholder="مثلاً: الفقه">
     <label class="form-label">الأيقونة (إيموجي)</label>
     <input id="newDomainIcon" type="text" placeholder="📚" value="📚" maxlength="2">
     <button class="btn full" onclick="addNewDomain()">➕ إضافة مجال</button>
-    <button class="btn full gray" onclick="showScreen('now')" style="margin-top:8px;">رجوع</button></div>`;
-  document.getElementById('nowList').innerHTML = html;
+  </div>`;
+  
+  target.innerHTML = html;
 }
 
+/** إضافة مجال جديد */
 async function addNewDomain() {
   const name = document.getElementById('newDomainName').value.trim();
   const icon = document.getElementById('newDomainIcon').value.trim() || '📚';
@@ -313,20 +570,27 @@ async function addNewDomain() {
   populateDomainSelect();
 }
 
+/** تعديل مجال */
 function openEditDomain(id) {
   const d = db.domains.find(x => x.id === id);
   if (!d) return;
   const newName = prompt('اسم المجال:', d.name);
-  if (newName === null) return;
+  if (newName === null || !newName.trim()) return;
   const newIcon = prompt('الأيقونة:', d.icon) || d.icon;
-  if (!newName.trim()) return;
-  // تحديث كل المصادر المرتبطة بالمجال القديم
   const oldName = d.name;
-  db.sources.forEach(s => { if (s.domain === oldName) s.domain = newName.trim(); });
-  d.name = newName.trim(); d.icon = newIcon.trim() || '📚';
-  saveDB().then(() => { alert('✅ تم التعديل'); openDomainManager(); populateDomainSelect(); });
+  const trimmedName = newName.trim();
+  // تحديث المصادر المرتبطة
+  db.sources.forEach(s => { if (s.domain === oldName) s.domain = trimmedName; });
+  d.name = trimmedName;
+  d.icon = newIcon.trim() || '📚';
+  saveDB().then(() => {
+    alert('✅ تم التعديل');
+    openDomainManager();
+    populateDomainSelect();
+  });
 }
 
+/** حذف مجال */
 async function deleteDomain(id) {
   const d = db.domains.find(x => x.id === id);
   if (!d) return;
@@ -344,326 +608,1249 @@ async function deleteDomain(id) {
   populateDomainSelect();
 }
 
-// ==================== المهام ====================
-function taskPriorityClass(p) { return p === 'urgent' ? 'priority-urgent' : p === 'important' ? 'priority-important' : 'priority-normal'; }
+// ============================================================
+// ==================== 9. المهام ====================
+// ============================================================
+
+function taskPriorityClass(p) {
+  return p === 'urgent' ? 'priority-urgent' : p === 'important' ? 'priority-important' : 'priority-normal';
+}
+
+/** فحص هل المهمة مستحقة اليوم */
 function isTaskDueToday(t) {
-  const today = getToday(); if (t.done) return false;
+  const today = getToday();
+  if (t.done) return false;
   if (!t.repeatType) return !t.dueDate || t.dueDate <= today;
   if (t.nextDueDate && t.nextDueDate > today) return false;
   if (t.repeatType === 'weekdays' && t.repeatDays) return t.repeatDays.includes(new Date().getDay());
   return true;
 }
+
+/** عرض قسم المهام */
 function renderTasksSection() {
   const today = getToday();
   const todayTasks = db.tasks.filter(t => isTaskDueToday(t));
   const overdue = todayTasks.filter(t => t.dueDate && t.dueDate < today && !t.repeatType);
   const dueToday = todayTasks.filter(t => !t.dueDate || t.dueDate === today || t.repeatType);
   const recurring = db.tasks.filter(t => t.repeatType);
-  let html = `<div class="card" style="cursor:default;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><h3 style="margin:0;">📋 مهام اليوم (${todayTasks.length})</h3><button class="btn small" onclick="openAddTask()">➕ إضافة</button></div>`;
-  if (todayTasks.length === 0) html += `<p style="font-size:13px; color:#8a99ae; text-align:center; padding:16px;">لا توجد مهام مستحقة اليوم</p>`;
-  else {
-    if (overdue.length > 0) { html += `<div style="font-size:12px; color:#e53935; font-weight:bold; margin:8px 0 4px;">🔴 متأخرة (${overdue.length})</div>`; overdue.forEach(t => html += renderTaskItem(t)); }
-    if (dueToday.length > 0) { html += `<div style="font-size:12px; color:#fb8c00; font-weight:bold; margin:8px 0 4px;">🟡 اليوم (${dueToday.length})</div>`; dueToday.forEach(t => html += renderTaskItem(t)); }
+  
+  let html = `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">📋 مهام اليوم (${todayTasks.length})</h3>
+      <button class="btn small" onclick="openAddTask()">➕ إضافة</button>
+    </div>`;
+  
+  if (todayTasks.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae; text-align:center; padding:16px;">لا توجد مهام مستحقة اليوم</p>`;
+  } else {
+    if (overdue.length > 0) {
+      html += `<div style="font-size:12px; color:#e53935; font-weight:bold; margin:8px 0 4px;">🔴 متأخرة (${overdue.length})</div>`;
+      overdue.forEach(t => html += renderTaskItem(t));
+    }
+    if (dueToday.length > 0) {
+      html += `<div style="font-size:12px; color:#fb8c00; font-weight:bold; margin:8px 0 4px;">🟡 اليوم (${dueToday.length})</div>`;
+      dueToday.forEach(t => html += renderTaskItem(t));
+    }
   }
   html += `</div>`;
+  
+  // قسم المهام المتكررة (قابل للطي)
   if (recurring.length > 0) {
-    html += `<details style="background:white; border-radius:12px; padding:12px 16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.06);"><summary>🔄 إدارة المهام المتكررة (${recurring.length})</summary><div style="margin-top:8px;">`;
+    html += `<details style="background:white; border-radius:12px; padding:12px 16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <summary>🔄 إدارة المهام المتكررة (${recurring.length})</summary>
+      <div style="margin-top:8px;">`;
     const daysNames = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
     recurring.forEach(t => {
-      let repeatLabel = t.repeatType === 'daily' ? 'يومي' : t.repeatType === 'weekly' ? 'أسبوعي' : t.repeatType === 'monthly' ? 'شهري' : (t.repeatDays || []).map(d => daysNames[d]).join('، ');
-      html += `<div class="task-item ${taskPriorityClass(t.priority || 'normal')}" style="margin-bottom:6px;"><div style="flex:1; font-size:13px;">${t.title}<div class="meta">🔄 ${repeatLabel}${t.nextDueDate ? ' — القادم: ' + t.nextDueDate : ''}</div></div><button class="btn small gray" onclick="openEditTask(${t.id})">✏️</button><button class="btn small red" onclick="deleteTask(${t.id})">🗑️</button></div>`;
+      let repeatLabel = t.repeatType === 'daily' ? 'يومي' :
+                        t.repeatType === 'weekly' ? 'أسبوعي' :
+                        t.repeatType === 'monthly' ? 'شهري' :
+                        (t.repeatDays || []).map(d => daysNames[d]).join('، ');
+      html += `<div class="task-item ${taskPriorityClass(t.priority || 'normal')}" style="margin-bottom:6px;">
+        <div style="flex:1; font-size:13px;">${t.title}
+          <div class="meta">🔄 ${repeatLabel}${t.nextDueDate ? ' — القادم: ' + t.nextDueDate : ''}</div>
+        </div>
+        <button class="btn small gray" onclick="openEditTask(${t.id})">✏️</button>
+        <button class="btn small red" onclick="deleteTask(${t.id})">🗑️</button>
+      </div>`;
     });
     html += `</div></details>`;
   }
   return html;
 }
+
+/** عرض مهمة واحدة */
 function renderTaskItem(t) {
   const src = t.sourceId ? db.sources.find(s => s.id === t.sourceId) : null;
   const srcLabel = src ? `📎 ${src.title}` : '';
   const repeatIcon = t.repeatType ? ' 🔄' : '';
-  return `<div class="task-item ${taskPriorityClass(t.priority || 'normal')}"><div style="display:flex; align-items:center; gap:8px; flex:1;"><input type="checkbox" onchange="toggleTask(${t.id})" style="width:18px; height:18px;"><div class="title">${t.title}${repeatIcon}<div class="meta">${t.dueDate || ''} ${srcLabel ? '— ' + srcLabel : ''}</div></div></div><button class="btn small gray" onclick="openEditTask(${t.id})">✏️</button><button class="btn small red" onclick="deleteTask(${t.id})">🗑️</button></div>`;
+  return `<div class="task-item ${taskPriorityClass(t.priority || 'normal')}">
+    <div style="display:flex; align-items:center; gap:8px; flex:1;">
+      <input type="checkbox" onchange="toggleTask(${t.id})" style="width:18px; height:18px;">
+      <div class="title">${t.title}${repeatIcon}
+        <div class="meta">${t.dueDate || ''} ${srcLabel ? '— ' + srcLabel : ''}</div>
+      </div>
+    </div>
+    <button class="btn small gray" onclick="openEditTask(${t.id})">✏️</button>
+    <button class="btn small red" onclick="deleteTask(${t.id})">🗑️</button>
+  </div>`;
 }
+
 function openAddTask() { showTaskForm(null); }
-function openEditTask(id) { const task = db.tasks.find(t => t.id === id); if (task) showTaskForm(task); }
+function openEditTask(id) {
+  const task = db.tasks.find(t => t.id === id);
+  if (task) showTaskForm(task);
+}
+
+/** عرض نموذج المهمة (إضافة/تعديل) */
 function showTaskForm(task) {
   const isEdit = task !== null;
   const sourcesOptions = db.sources.map(s => `<option value="${s.id}" ${task && task.sourceId === s.id ? 'selected' : ''}>${s.title}</option>`).join('');
   const daysNames = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-  const repeatValue = task?.repeatType || 'none'; const repeatDays = task?.repeatDays || [];
-  document.getElementById('nowList').innerHTML = `<div class="card" style="cursor:default;"><h3>${isEdit ? '✏️ تعديل المهمة' : '➕ مهمة جديدة'}</h3><label class="form-label">العنوان</label><input id="taskTitle" type="text" placeholder="عنوان المهمة..." value="${task ? task.title : ''}"><label class="form-label">التاريخ (اختياري)</label><input id="taskDate" type="date" value="${task && task.dueDate ? task.dueDate : ''}"><label class="form-label">الأولوية</label><select id="taskPriority"><option value="normal" ${task?.priority === 'normal' ? 'selected' : ''}>عادية</option><option value="important" ${task?.priority === 'important' ? 'selected' : ''}>مهمة</option><option value="urgent" ${task?.priority === 'urgent' ? 'selected' : ''}>عاجلة</option></select><label class="form-label">التكرار</label><select id="taskRepeat" onchange="document.getElementById('repeatDaysBox').style.display = this.value === 'weekdays' ? 'block' : 'none';"><option value="none" ${repeatValue === 'none' ? 'selected' : ''}>بدون تكرار</option><option value="daily" ${repeatValue === 'daily' ? 'selected' : ''}>يومي</option><option value="weekly" ${repeatValue === 'weekly' ? 'selected' : ''}>أسبوعي</option><option value="monthly" ${repeatValue === 'monthly' ? 'selected' : ''}>شهري</option><option value="weekdays" ${repeatValue === 'weekdays' ? 'selected' : ''}>أيام محددة</option></select><div id="repeatDaysBox" style="display:${repeatValue === 'weekdays' ? 'block' : 'none'}; margin-bottom:12px;"><label class="form-label">اختر الأيام:</label><div style="display:flex; flex-wrap:wrap; gap:8px;">${daysNames.map((d, i) => `<label style="display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer;"><input type="checkbox" class="repeatDay" value="${i}" ${repeatDays.includes(i) ? 'checked' : ''} style="width:auto; margin:0;">${d}</label>`).join('')}</div></div><label class="form-label">ربط بمصدر (اختياري)</label><select id="taskSource"><option value="">بدون ربط</option>${sourcesOptions}</select><button class="btn full" onclick="saveTask(${isEdit ? task.id : 'null'})">${isEdit ? 'حفظ التعديلات' : 'حفظ'}</button><button class="btn full gray" onclick="renderNow()" style="margin-top:8px;">إلغاء</button></div>`;
+  const repeatValue = task?.repeatType || 'none';
+  const repeatDays = task?.repeatDays || [];
+  
+  document.getElementById('nowList').innerHTML = `
+    <div class="card" style="cursor:default;">
+      <h3>${isEdit ? '✏️ تعديل المهمة' : '➕ مهمة جديدة'}</h3>
+      <label class="form-label">العنوان</label>
+      <input id="taskTitle" type="text" placeholder="عنوان المهمة..." value="${task ? task.title : ''}">
+      <label class="form-label">التاريخ (اختياري)</label>
+      <input id="taskDate" type="date" value="${task && task.dueDate ? task.dueDate : ''}">
+      <label class="form-label">الأولوية</label>
+      <select id="taskPriority">
+        <option value="normal" ${task?.priority === 'normal' ? 'selected' : ''}>عادية</option>
+        <option value="important" ${task?.priority === 'important' ? 'selected' : ''}>مهمة</option>
+        <option value="urgent" ${task?.priority === 'urgent' ? 'selected' : ''}>عاجلة</option>
+      </select>
+      <label class="form-label">التكرار</label>
+      <select id="taskRepeat" onchange="document.getElementById('repeatDaysBox').style.display = this.value === 'weekdays' ? 'block' : 'none';">
+        <option value="none" ${repeatValue === 'none' ? 'selected' : ''}>بدون تكرار</option>
+        <option value="daily" ${repeatValue === 'daily' ? 'selected' : ''}>يومي</option>
+        <option value="weekly" ${repeatValue === 'weekly' ? 'selected' : ''}>أسبوعي</option>
+        <option value="monthly" ${repeatValue === 'monthly' ? 'selected' : ''}>شهري</option>
+        <option value="weekdays" ${repeatValue === 'weekdays' ? 'selected' : ''}>أيام محددة</option>
+      </select>
+      <div id="repeatDaysBox" style="display:${repeatValue === 'weekdays' ? 'block' : 'none'}; margin-bottom:12px;">
+        <label class="form-label">اختر الأيام:</label>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${daysNames.map((d, i) => `
+            <label style="display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" class="repeatDay" value="${i}" ${repeatDays.includes(i) ? 'checked' : ''} style="width:auto; margin:0;">
+              ${d}
+            </label>
+          `).join('')}
+        </div>
+      </div>
+      <label class="form-label">ربط بمصدر (اختياري)</label>
+      <select id="taskSource">
+        <option value="">بدون ربط</option>
+        ${sourcesOptions}
+      </select>
+      <button class="btn full" onclick="saveTask(${isEdit ? task.id : 'null'})">${isEdit ? 'حفظ التعديلات' : 'حفظ'}</button>
+      <button class="btn full gray" onclick="renderNow()" style="margin-top:8px;">إلغاء</button>
+    </div>`;
 }
+
+/** حفظ المهمة */
 async function saveTask(editId) {
-  const title = document.getElementById('taskTitle').value.trim(); if (!title) return alert('اكتب عنوان المهمة');
-  const repeatType = document.getElementById('taskRepeat').value; let repeatDays = null;
-  if (repeatType === 'weekdays') { repeatDays = [...document.querySelectorAll('.repeatDay:checked')].map(el => parseInt(el.value)); if (repeatDays.length === 0) return alert('اختر يوماً واحداً على الأقل'); }
-  const data = { title, dueDate: document.getElementById('taskDate').value || null, priority: document.getElementById('taskPriority').value, sourceId: document.getElementById('taskSource').value ? Number(document.getElementById('taskSource').value) : null, repeatType: repeatType === 'none' ? null : repeatType, repeatDays, nextDueDate: null };
-  if (editId) { const t = db.tasks.find(x => x.id === editId); if (t) Object.assign(t, data); } else { db.tasks.push({ id: Date.now(), ...data, done: false, createdAt: new Date().toISOString() }); }
-  await saveDB(); renderNow();
+  const title = document.getElementById('taskTitle').value.trim();
+  if (!title) return alert('اكتب عنوان المهمة');
+  const repeatType = document.getElementById('taskRepeat').value;
+  let repeatDays = null;
+  if (repeatType === 'weekdays') {
+    repeatDays = [...document.querySelectorAll('.repeatDay:checked')].map(el => parseInt(el.value));
+    if (repeatDays.length === 0) return alert('اختر يوماً واحداً على الأقل');
+  }
+  const data = {
+    title,
+    dueDate: document.getElementById('taskDate').value || null,
+    priority: document.getElementById('taskPriority').value,
+    sourceId: document.getElementById('taskSource').value ? Number(document.getElementById('taskSource').value) : null,
+    repeatType: repeatType === 'none' ? null : repeatType,
+    repeatDays: repeatDays,
+    nextDueDate: null
+  };
+  if (editId) {
+    const t = db.tasks.find(x => x.id === editId);
+    if (t) Object.assign(t, data);
+  } else {
+    db.tasks.push({ id: Date.now(), ...data, done: false, createdAt: new Date().toISOString() });
+  }
+  await saveDB();
+  renderNow();
 }
+
+/** إنجاز/إلغاء إنجاز مهمة */
 async function toggleTask(id) {
-  const t = db.tasks.find(x => x.id === id); if (!t) return;
+  const t = db.tasks.find(x => x.id === id);
+  if (!t) return;
   if (t.repeatType) {
-    const today = getToday(); let next = today;
+    const today = getToday();
+    let next = today;
     if (t.repeatType === 'daily') next = addDays(today, 1);
     else if (t.repeatType === 'weekly') next = addDays(today, 7);
     else if (t.repeatType === 'monthly') next = addDays(today, 30);
     else if (t.repeatType === 'weekdays') next = getNextWeekday(today, t.repeatDays || []);
-    t.nextDueDate = next; t.lastCompletedAt = today;
-  } else { t.done = !t.done; }
-  markDailyDone(); await saveDB(); renderNow();
+    t.nextDueDate = next;
+    t.lastCompletedAt = today;
+  } else {
+    t.done = !t.done;
+  }
+  markDailyDone();
+  await saveDB();
+  renderNow();
 }
-function getNextWeekday(fromDate, allowedDays) { const d = new Date(fromDate); for (let i = 1; i <= 7; i++) { d.setDate(d.getDate() + 1); if (allowedDays.includes(d.getDay())) return d.toISOString().split('T')[0]; } return addDays(fromDate, 1); }
-async function deleteTask(id) { if (!confirm('حذف هذه المهمة؟')) return; db.tasks = db.tasks.filter(t => t.id !== id); await saveDB(); renderNow(); }
 
-// ==================== القرآن ====================
+/** الحصول على يوم الأسبوع التالي */
+function getNextWeekday(fromDate, allowedDays) {
+  const d = new Date(fromDate);
+  for (let i = 1; i <= 7; i++) {
+    d.setDate(d.getDate() + 1);
+    if (allowedDays.includes(d.getDay())) return d.toISOString().split('T')[0];
+  }
+  return addDays(fromDate, 1);
+}
+
+async function deleteTask(id) {
+  if (!confirm('حذف هذه المهمة؟')) return;
+  db.tasks = db.tasks.filter(t => t.id !== id);
+  await saveDB();
+  renderNow();
+}
+
+// ============================================================
+// ==================== 10. القرآن (مع 3 أنماط مراجعة) ====================
+// ============================================================
+
 let currentAudio = null;
 function stopAudio() { if (currentAudio) { currentAudio.pause(); currentAudio = null; } }
-function getAyahAudioUrl(surah, ayah) { const s = String(surah).padStart(3, '0'); const a = String(ayah).padStart(3, '0'); return `https://everyayah.com/data/MaherAlMuaiqly128kbps/${s}${a}.mp3`; }
+
+/** رابط صوت الآية (الشيخ ماهر المعيقلي) */
+function getAyahAudioUrl(surah, ayah) {
+  const s = String(surah).padStart(3, '0');
+  const a = String(ayah).padStart(3, '0');
+  return `https://everyayah.com/data/MaherAlMuaiqly128kbps/${s}${a}.mp3`;
+}
+
+/** تشغيل صوت الآية */
 async function playAyahAudio(surah, ayah, btnElement) {
   stopAudio();
   const url = getAyahAudioUrl(surah, ayah);
   currentAudio = new Audio(url);
   if (btnElement) btnElement.textContent = '⏸️ جاري التشغيل...';
-  currentAudio.play().catch(e => { alert('فشل تشغيل الصوت.'); if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)'; });
-  currentAudio.onended = () => { if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)'; currentAudio = null; };
+  currentAudio.play().catch(e => {
+    alert('فشل تشغيل الصوت.');
+    if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)';
+  });
+  currentAudio.onended = () => {
+    if (btnElement) btnElement.textContent = '🔊 استمع (المعيقلي)';
+    currentAudio = null;
+  };
 }
+
+/** جلب آيات سورة من API */
 async function fetchSurahAyahs(surahNum) {
   const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/quran-uthmani`);
   if (!res.ok) throw new Error('فشل جلب السورة: ' + res.status);
   const json = await res.json();
   return json.data.ayahs.map(a => ({ number: a.numberInSurah, text: a.text, page: a.page || 0 }));
 }
+
+/** عرض شاشة إضافة أوراد جديدة */
 function openAddQuranScope() {
-  const surahCheckboxes = SURAHS.map(([id, name, count]) => `<label class="surah-check-row"><input type="checkbox" class="surahCheck" value="${id}" data-count="${count}" data-name="${name}" style="width:auto; margin:0;"><span style="font-size:14px;">${id}. ${name} <span style="color:#8a99ae; font-size:11px;">(${count})</span></span></label>`).join('');
-  document.getElementById('reviewContent').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">🕌 إضافة أوراد جديدة</h2><h3 style="font-size:15px; margin-bottom:8px;">📖 السور المحفوظة كاملة</h3><div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;"><button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = true)">تحديد الكل</button><button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = false)">إلغاء الكل</button><button class="btn small" onclick="quickSelectJuzAmma()">جزء عمّ</button></div><div style="max-height:250px; overflow-y:auto; border:1px solid #d0d8e0; border-radius:8px; margin-bottom:12px; background:white;">${surahCheckboxes}</div><h3 style="font-size:15px; margin-bottom:8px;">✂️ أو نطاق محدد</h3><label class="form-label">السورة</label><select id="quranSurah">${SURAHS.map(([id, name, count]) => `<option value="${id}" data-count="${count}">${id}. ${name} (${count})</option>`).join('')}</select><label class="form-label">من آية</label><input id="quranFrom" type="number" value="1" min="1"><label class="form-label">إلى آية</label><input id="quranTo" type="number" value="7" min="1"><h3 style="font-size:15px; margin:16px 0 8px;">⚙️ إعدادات التقسيم</h3><label class="form-label">طريقة تقسيم الأوراد</label><select id="quranDivision"><option value="byPage">حسب الصفحات (1 صفحة = ورد)</option><option value="byPage2">2 صفحات لكل ورد</option><option value="byPage5">5 صفحات لكل ورد</option><option value="by5">كل 5 آيات</option><option value="by10">كل 10 آيات</option><option value="whole">نطاق واحد</option></select><label class="form-label">عدد الأوراد في اليوم</label><select id="quranPortionsPerDay"><option value="1">1 ورد</option><option value="2" selected>2 ورد</option><option value="3">3 أوراد</option><option value="5">5 أوراد</option><option value="10">10 أوراد</option></select><button class="btn full" onclick="saveQuranScopes()" style="margin-top:8px;">💾 حفظ وإنشاء الأوراد</button><button class="btn full gray" onclick="switchReviewMode('quran')" style="margin-top:8px;">إلغاء</button>`;
+  const surahCheckboxes = SURAHS.map(([id, name, count]) =>
+    `<label class="surah-check-row">
+      <input type="checkbox" class="surahCheck" value="${id}" data-count="${count}" data-name="${name}" style="width:auto; margin:0;">
+      <span style="font-size:14px;">${id}. ${name} <span style="color:#8a99ae; font-size:11px;">(${count})</span></span>
+    </label>`
+  ).join('');
+  
+  document.getElementById('reviewContent').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:12px;">🕌 إضافة أوراد جديدة</h2>
+    <h3 style="font-size:15px; margin-bottom:8px;">📖 السور المحفوظة كاملة</h3>
+    <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+      <button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = true)">تحديد الكل</button>
+      <button class="btn small gray" onclick="document.querySelectorAll('.surahCheck').forEach(el => el.checked = false)">إلغاء الكل</button>
+      <button class="btn small" onclick="quickSelectJuzAmma()">جزء عمّ</button>
+    </div>
+    <div style="max-height:250px; overflow-y:auto; border:1px solid #d0d8e0; border-radius:8px; margin-bottom:12px; background:white;">
+      ${surahCheckboxes}
+    </div>
+    <h3 style="font-size:15px; margin-bottom:8px;">✂️ أو نطاق محدد</h3>
+    <label class="form-label">السورة</label>
+    <select id="quranSurah">${SURAHS.map(([id, name, count]) => `<option value="${id}" data-count="${count}">${id}. ${name} (${count})</option>`).join('')}</select>
+    <label class="form-label">من آية</label>
+    <input id="quranFrom" type="number" value="1" min="1">
+    <label class="form-label">إلى آية</label>
+    <input id="quranTo" type="number" value="7" min="1">
+    <h3 style="font-size:15px; margin:16px 0 8px;">⚙️ إعدادات التقسيم</h3>
+    <label class="form-label">طريقة تقسيم الأوراد</label>
+    <select id="quranDivision">
+      <option value="byPage">حسب الصفحات (1 صفحة = ورد)</option>
+      <option value="byPage2">2 صفحات لكل ورد</option>
+      <option value="byPage5">5 صفحات لكل ورد</option>
+      <option value="by5">كل 5 آيات</option>
+      <option value="by10">كل 10 آيات</option>
+      <option value="whole">نطاق واحد</option>
+    </select>
+    <label class="form-label">عدد الأوراد في اليوم</label>
+    <select id="quranPortionsPerDay">
+      <option value="1">1 ورد</option>
+      <option value="2" selected>2 ورد</option>
+      <option value="3">3 أوراد</option>
+      <option value="5">5 أوراد</option>
+      <option value="10">10 أوراد</option>
+    </select>
+    <button class="btn full" onclick="saveQuranScopes()" style="margin-top:8px;">💾 حفظ وإنشاء الأوراد</button>
+    <button class="btn full gray" onclick="switchReviewMode('quran')" style="margin-top:8px;">إلغاء</button>`;
 }
-function quickSelectJuzAmma() { document.querySelectorAll('.surahCheck').forEach(el => { const num = parseInt(el.value); if (num >= 78 && num <= 114) el.checked = true; }); }
+
+function quickSelectJuzAmma() {
+  document.querySelectorAll('.surahCheck').forEach(el => {
+    const num = parseInt(el.value);
+    if (num >= 78 && num <= 114) el.checked = true;
+  });
+}
+
+/** حفظ الأوراد (مع جلب النصوص + تقسيم تلقائي) */
 async function saveQuranScopes() {
   const division = document.getElementById('quranDivision').value;
   const portionsPerDay = parseInt(document.getElementById('quranPortionsPerDay').value);
   const selections = [];
-  [...document.querySelectorAll('.surahCheck:checked')].forEach(el => { selections.push({ surah: parseInt(el.value), surahName: el.dataset.name, from: 1, to: parseInt(el.dataset.count) }); });
+  
+  // السور المختارة من القائمة
+  [...document.querySelectorAll('.surahCheck:checked')].forEach(el => {
+    selections.push({ surah: parseInt(el.value), surahName: el.dataset.name, from: 1, to: parseInt(el.dataset.count) });
+  });
+  
+  // النطاق المخصص
   const rSurah = parseInt(document.getElementById('quranSurah').value);
   const rFrom = parseInt(document.getElementById('quranFrom').value);
   const rTo = parseInt(document.getElementById('quranTo').value);
   const rInfo = SURAHS.find(s => s[0] === rSurah);
-  if (rFrom && rTo && rFrom <= rTo && (rFrom > 1 || rTo < rInfo[2]) && !selections.some(s => s.surah === rSurah)) { selections.push({ surah: rSurah, surahName: rInfo[1], from: rFrom, to: rTo }); }
+  if (rFrom && rTo && rFrom <= rTo && (rFrom > 1 || rTo < rInfo[2]) && !selections.some(s => s.surah === rSurah)) {
+    selections.push({ surah: rSurah, surahName: rInfo[1], from: rFrom, to: rTo });
+  }
+  
   if (selections.length === 0) return alert('اختر سورة واحدة على الأقل');
   selections.sort((a, b) => a.surah - b.surah);
+  
   document.getElementById('reviewContent').innerHTML = `<div class="loading"><div class="spinner"></div>جاري جلب النصوص (${selections.length} سورة)...</div>`;
-  const today = new Date(); let globalIndex = 0, totalPortions = 0; const errors = [];
+  
+  const today = new Date();
+  let globalIndex = 0, totalPortions = 0;
+  const errors = [];
+  
   try {
     for (const sel of selections) {
       try {
         const allAyahs = await fetchSurahAyahs(sel.surah);
         const rangeAyahs = allAyahs.slice(sel.from - 1, sel.to);
         let groups = [];
-        if (division === 'whole') { groups = [rangeAyahs]; }
-        else if (division.startsWith('byPage')) {
+        
+        // تقسيم الأوراد حسب الطريقة
+        if (division === 'whole') {
+          groups = [rangeAyahs];
+        } else if (division.startsWith('byPage')) {
           const pagesPerPortion = parseInt(division.replace('byPage', '')) || 1;
-          const byPage = {}; rangeAyahs.forEach(a => { const p = a.page || a.number; if (!byPage[p]) byPage[p] = []; byPage[p].push(a); });
-          const pages = Object.values(byPage); for (let i = 0; i < pages.length; i += pagesPerPortion) { groups.push(pages.slice(i, i + pagesPerPortion).flat()); }
-        } else { const count = parseInt(division.replace('by', '')); for (let i = 0; i < rangeAyahs.length; i += count) { groups.push(rangeAyahs.slice(i, i + count)); } }
+          const byPage = {};
+          rangeAyahs.forEach(a => {
+            const p = a.page || a.number;
+            if (!byPage[p]) byPage[p] = [];
+            byPage[p].push(a);
+          });
+          const pages = Object.values(byPage);
+          for (let i = 0; i < pages.length; i += pagesPerPortion) {
+            groups.push(pages.slice(i, i + pagesPerPortion).flat());
+          }
+        } else {
+          const count = parseInt(division.replace('by', ''));
+          for (let i = 0; i < rangeAyahs.length; i += count) {
+            groups.push(rangeAyahs.slice(i, i + count));
+          }
+        }
+        
         const baseId = Date.now() + Math.random() * 1000;
         groups.forEach((group, idx) => {
-          const dueDate = new Date(today); dueDate.setDate(dueDate.getDate() + Math.floor(globalIndex / portionsPerDay));
-          db.quran.push({ id: baseId + idx * 0.001, surah: sel.surah, surahName: sel.surahName, from: group[0].number, to: group[group.length - 1].number, ayahs: group, box: 1, nextReview: dueDate.toISOString().split('T')[0], createdAt: new Date().toISOString() });
+          const dueDate = new Date(today);
+          dueDate.setDate(dueDate.getDate() + Math.floor(globalIndex / portionsPerDay));
+          db.quran.push({
+            id: baseId + idx * 0.001,
+            surah: sel.surah, surahName: sel.surahName,
+            from: group[0].number, to: group[group.length - 1].number,
+            ayahs: group, box: 1,
+            nextReview: dueDate.toISOString().split('T')[0],
+            createdAt: new Date().toISOString()
+          });
           globalIndex++; totalPortions++;
         });
       } catch(e) { errors.push(sel.surahName + ': ' + e.message); }
     }
     await saveDB();
-    if (errors.length > 0) alert(`✅ ${totalPortions} ورد\n⚠️ فشل:\n${errors.join('\n')}`); else alert(`✅ تم حفظ ${totalPortions} ورد\nمن ${selections.length} سورة`);
+    if (errors.length > 0) alert(`✅ ${totalPortions} ورد\n⚠️ فشل:\n${errors.join('\n')}`);
+    else alert(`✅ تم حفظ ${totalPortions} ورد\nمن ${selections.length} سورة`);
     switchReviewMode('quran');
-  } catch(e) { alert('فشل: ' + e.message); switchReviewMode('quran'); }
+  } catch(e) {
+    alert('فشل: ' + e.message);
+    switchReviewMode('quran');
+  }
 }
 
-// ==================== المراجعة ====================
-let reviewMode = 'cards'; let quranReviewState = null;
+// ============================================================
+// ==================== 11. المراجعة (بطاقات + قرآن) ====================
+// ============================================================
+
+let reviewMode = 'cards';   // الوضع الحالي: بطاقات أو قرآن
+let cardReviewStyle = 'normal'; // نمط مراجعة البطاقات: normal / mcq / reverse
+let quranReviewState = null; // حالة مراجعة القرآن
+
+/** عرض شاشة المراجعة */
 function renderReview() {
   const container = document.getElementById('reviewContent');
-  container.innerHTML = `<div class="review-tabs"><button class="${reviewMode === 'cards' ? 'active' : ''}" onclick="switchReviewMode('cards')">🃏 بطاقات</button><button class="${reviewMode === 'quran' ? 'active' : ''}" onclick="switchReviewMode('quran')">🕌 قرآن</button></div><div id="reviewBody"></div>`;
-  if (reviewMode === 'cards') renderCardsReview(); else renderQuranReview();
+  container.innerHTML = `
+    <div class="review-tabs">
+      <button class="${reviewMode === 'cards' ? 'active' : ''}" onclick="switchReviewMode('cards')">🃏 بطاقات</button>
+      <button class="${reviewMode === 'quran' ? 'active' : ''}" onclick="switchReviewMode('quran')">🕌 قرآن</button>
+    </div>
+    <div id="reviewBody"></div>`;
+  if (reviewMode === 'cards') renderCardsReview();
+  else renderQuranReview();
 }
-function switchReviewMode(mode) { reviewMode = mode; quranReviewState = null; stopAudio(); renderReview(); }
 
-let reviewQueue = [], reviewIndex = 0;
+function switchReviewMode(mode) {
+  reviewMode = mode;
+  quranReviewState = null;
+  stopAudio();
+  renderReview();
+}
+
+// ============================================================
+// ==================== 11أ. مراجعة البطاقات (3 أنماط) ====================
+// ============================================================
+
+let reviewQueue = [], reviewIndex = 0, currentCardData = null;
+
+/** عرض شاشة مراجعة البطاقات */
 function renderCardsReview() {
-  const body = document.getElementById('reviewBody'); const today = getToday();
-  reviewQueue = db.cards.filter(c => !c.nextReview || c.nextReview <= today); reviewIndex = 0;
-  if (reviewQueue.length === 0) { body.innerHTML = `<div class="empty"><div class="big">🎉</div><p>لا توجد بطاقات مستحقة اليوم</p></div>`; return; }
+  const body = document.getElementById('reviewBody');
+  const today = getToday();
+  reviewQueue = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
+  reviewIndex = 0;
+  
+  if (reviewQueue.length === 0) {
+    body.innerHTML = `<div class="empty"><div class="big">🎉</div><p>لا توجد بطاقات مستحقة اليوم</p></div>`;
+    return;
+  }
+  
   showReviewCard();
 }
+
+/** عرض بطاقة واحدة (حسب النمط) */
 function showReviewCard() {
   const body = document.getElementById('reviewBody');
-  if (reviewIndex >= reviewQueue.length) { markDailyDone(); body.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderCardsReview()" style="margin-top:12px;">إعادة</button></div>`; return; }
+  if (reviewIndex >= reviewQueue.length) {
+    markDailyDone();
+    body.innerHTML = `<div class="empty"><div class="big">✅</div><p>أنجزت كل بطاقات اليوم!</p><button class="btn" onclick="renderCardsReview()" style="margin-top:12px;">إعادة</button></div>`;
+    return;
+  }
+  
   const card = reviewQueue[reviewIndex];
-  body.innerHTML = `<div class="card" style="cursor:default;"><div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div><h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3><div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div><div id="reviewActions" style="margin-top:12px;"><button class="btn full" onclick="showAnswer()">أظهر الجواب</button></div></div>`;
-}
-function showAnswer() { document.getElementById('answerBox').style.display = 'block'; document.getElementById('reviewActions').innerHTML = `<button class="btn full gray" onclick="rateCard(0)" style="margin-bottom:8px;">😰 نسيت</button><button class="btn full" onclick="rateCard(1)">😌 متقن</button>`; }
-async function rateCard(rating) {
-  const card = reviewQueue[reviewIndex]; const dbCard = db.cards.find(c => c.id === card.id); const days = [1, 3, 7, 14, 30]; const today = new Date();
-  if (rating === 0) dbCard.box = 1; else dbCard.box = Math.min((dbCard.box || 1) + 1, 5);
-  today.setDate(today.getDate() + days[dbCard.box - 1]); dbCard.nextReview = today.toISOString().split('T')[0];
-  await saveDB(); reviewIndex++; showReviewCard();
+  currentCardData = card;
+  
+  // شريط اختيار النمط
+  let styleBar = `<div style="display:flex; gap:6px; margin-bottom:12px;">
+    <button class="btn small ${cardReviewStyle === 'normal' ? '' : 'gray'}" onclick="setCardStyle('normal')">عادي</button>
+    <button class="btn small ${cardReviewStyle === 'mcq' ? '' : 'gray'}" onclick="setCardStyle('mcq')">اختيار من متعدد</button>
+    <button class="btn small ${cardReviewStyle === 'reverse' ? '' : 'gray'}" onclick="setCardStyle('reverse')">عكسي</button>
+  </div>`;
+  
+  body.innerHTML = styleBar;
+  
+  if (cardReviewStyle === 'normal') {
+    body.innerHTML += `<div class="card" style="cursor:default;">
+      <div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box}</div>
+      <h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3>
+      <div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.answer}</div>
+      <div id="reviewActions" style="margin-top:12px;">
+        <button class="btn full" onclick="showAnswer()">أظهر الجواب</button>
+      </div>
+    </div>`;
+  } else if (cardReviewStyle === 'mcq') {
+    showMcqCard(card);
+  } else if (cardReviewStyle === 'reverse') {
+    body.innerHTML += `<div class="card" style="cursor:default;">
+      <div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box} — عكسي</div>
+      <h3 style="font-size:18px; margin-bottom:12px;">${card.answer}</h3>
+      <div id="answerBox" style="display:none; margin-top:12px; padding:12px; background:#f5f7fa; border-radius:8px; font-size:15px;">${card.question}</div>
+      <div id="reviewActions" style="margin-top:12px;">
+        <button class="btn full" onclick="showAnswer()">أظهر السؤال</button>
+      </div>
+    </div>`;
+  }
 }
 
+/** تغيير نمط مراجعة البطاقات */
+function setCardStyle(style) {
+  cardReviewStyle = style;
+  showReviewCard();
+}
+
+/** عرض بطاقة اختيار من متعدد */
+function showMcqCard(card) {
+  const body = document.getElementById('reviewBody');
+  // نختار 3 إجابات عشوائية من بطاقات أخرى
+  const allAnswers = db.cards.filter(c => c.id !== card.id).map(c => c.answer);
+  const shuffled = allAnswers.sort(() => Math.random() - 0.5).slice(0, 3);
+  const options = [card.answer, ...shuffled].sort(() => Math.random() - 0.5);
+  
+  body.innerHTML += `<div class="card" style="cursor:default;">
+    <div class="label">بطاقة ${reviewIndex + 1} من ${reviewQueue.length} — صندوق ${card.box} — اختيار من متعدد</div>
+    <h3 style="font-size:18px; margin-bottom:12px;">${card.question}</h3>
+    <div id="mcqOptions">
+      ${options.map((opt, i) => `<div class="mcq-option" onclick="checkMcq(${i}, '${opt.replace(/'/g, "\\'")}', '${card.answer.replace(/'/g, "\\'")}')">${opt}</div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/** فحص إجابة الاختيار من متعدد */
+function checkMcq(index, selected, correct) {
+  const options = document.querySelectorAll('#mcqOptions .mcq-option');
+  options.forEach(o => o.style.pointerEvents = 'none');
+  options[index].classList.add(selected === correct ? 'correct' : 'wrong');
+  
+  setTimeout(() => {
+    const isCorrect = selected === correct;
+    // تحديث الصندوق
+    const dbCard = db.cards.find(c => c.id === currentCardData.id);
+    if (!isCorrect) dbCard.box = 1;
+    else dbCard.box = Math.min((dbCard.box || 1) + 1, 5);
+    const days = [1, 3, 7, 14, 30];
+    const today = new Date();
+    today.setDate(today.getDate() + days[dbCard.box - 1]);
+    dbCard.nextReview = today.toISOString().split('T')[0];
+    saveDB().then(() => {
+      reviewIndex++;
+      showReviewCard();
+    });
+  }, 1500);
+}
+
+/** إظهار الجواب (للنمط العادي/العكسي) */
+function showAnswer() {
+  document.getElementById('answerBox').style.display = 'block';
+  document.getElementById('reviewActions').innerHTML = `
+    <button class="btn full gray" onclick="rateCard(0)" style="margin-bottom:8px;">😰 نسيت</button>
+    <button class="btn full" onclick="rateCard(1)">😌 متقن</button>`;
+}
+
+/** تقييم البطاقة */
+async function rateCard(rating) {
+  const card = reviewQueue[reviewIndex];
+  const dbCard = db.cards.find(c => c.id === card.id);
+  const days = [1, 3, 7, 14, 30];
+  const today = new Date();
+  if (rating === 0) dbCard.box = 1;
+  else dbCard.box = Math.min((dbCard.box || 1) + 1, 5);
+  today.setDate(today.getDate() + days[dbCard.box - 1]);
+  dbCard.nextReview = today.toISOString().split('T')[0];
+  await saveDB();
+  reviewIndex++;
+  showReviewCard();
+}
+
+// ============================================================
+// ==================== 11ب. مراجعة القرآن (3 أنماط) ====================
+// ============================================================
+
+let quranReviewStyle = 'full'; // full / complete / arrange
+
+/** عرض شاشة مراجعة القرآن */
 function renderQuranReview() {
-  const body = document.getElementById('reviewBody'); if (quranReviewState) { renderQuranTashih(); return; }
-  const today = getToday(); const dueScopes = db.quran.filter(q => !q.nextReview || q.nextReview <= today);
-  let html = `<div class="card" style="cursor:default; margin-bottom:12px;"><div style="display:flex; justify-content:space-around; text-align:center;"><div><div style="font-size:24px; font-weight:bold; color:#14a37f;">${db.quran.length}</div><div style="font-size:12px; color:#5a6a7e;">إجمالي الأوراد</div></div><div><div style="font-size:24px; font-weight:bold; color:#e53935;">${dueScopes.length}</div><div style="font-size:12px; color:#5a6a7e;">مستحق اليوم</div></div></div></div>`;
+  const body = document.getElementById('reviewBody');
+  if (quranReviewState) { renderQuranTashih(); return; }
+  
+  const today = getToday();
+  const dueScopes = db.quran.filter(q => !q.nextReview || q.nextReview <= today);
+  
+  // شريط اختيار النمط
+  let html = `<div style="display:flex; gap:6px; margin-bottom:12px;">
+    <button class="btn small ${quranReviewStyle === 'full' ? '' : 'gray'}" onclick="setQuranStyle('full')">تسميع كامل</button>
+    <button class="btn small ${quranReviewStyle === 'complete' ? '' : 'gray'}" onclick="setQuranStyle('complete')">إكمال الآية</button>
+    <button class="btn small ${quranReviewStyle === 'arrange' ? '' : 'gray'}" onclick="setQuranStyle('arrange')">ترتيب الآيات</button>
+  </div>`;
+  
+  html += `<div class="card" style="cursor:default; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-around; text-align:center;">
+      <div><div style="font-size:24px; font-weight:bold; color:#14a37f;">${db.quran.length}</div><div style="font-size:12px; color:#5a6a7e;">إجمالي الأوراد</div></div>
+      <div><div style="font-size:24px; font-weight:bold; color:#e53935;">${dueScopes.length}</div><div style="font-size:12px; color:#5a6a7e;">مستحق اليوم</div></div>
+    </div>
+  </div>`;
+  
   html += `<button class="btn full" onclick="openAddQuranScope()" style="margin-bottom:16px;">➕ إضافة أوراد جديدة</button>`;
-  if (db.quran.length === 0) { html += `<div class="empty"><div class="big">🕌</div><p>لا توجد أوراد محفوظة</p></div>`; body.innerHTML = html; return; }
-  if (dueScopes.length > 0) { html += `<h3 style="font-size:15px; color:#e53935; margin-bottom:8px;">🔴 مستحق اليوم (${dueScopes.length})</h3>`; dueScopes.forEach(q => html += renderQuranScopeItem(q, true)); }
-  const bySurah = {}; db.quran.forEach(q => { if (!bySurah[q.surah]) bySurah[q.surah] = { surah: q.surah, name: q.surahName, portions: [] }; bySurah[q.surah].portions.push(q); });
+  
+  if (db.quran.length === 0) {
+    html += `<div class="empty"><div class="big">🕌</div><p>لا توجد أوراد محفوظة</p></div>`;
+    body.innerHTML = html;
+    return;
+  }
+  
+  if (dueScopes.length > 0) {
+    html += `<h3 style="font-size:15px; color:#e53935; margin-bottom:8px;">🔴 مستحق اليوم (${dueScopes.length})</h3>`;
+    dueScopes.forEach(q => html += renderQuranScopeItem(q, true));
+  }
+  
+  // تجميع حسب السورة
+  const bySurah = {};
+  db.quran.forEach(q => {
+    if (!bySurah[q.surah]) bySurah[q.surah] = { surah: q.surah, name: q.surahName, portions: [] };
+    bySurah[q.surah].portions.push(q);
+  });
   const groups = Object.values(bySurah).sort((a, b) => a.surah - b.surah);
+  
   html += `<h3 style="font-size:15px; margin:16px 0 8px;">📚 كل الأوراد</h3>`;
   groups.forEach(g => {
     const dueInGroup = g.portions.filter(q => !q.nextReview || q.nextReview <= today).length;
-    html += `<details style="background:white; border-radius:10px; padding:12px; margin-bottom:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06);"><summary style="cursor:pointer; font-weight:bold; color:#0d7a5f; font-size:14px;">🕌 ${g.name} (${g.portions.length} ورد${dueInGroup > 0 ? ' — ' + dueInGroup + ' مستحق' : ''})</summary><div style="margin-top:8px;"><button class="btn small red" onclick="deleteQuranSurah(${g.surah})" style="margin-bottom:8px;">🗑️ حذف كل أوراد السورة</button>`;
+    html += `<details style="background:white; border-radius:10px; padding:12px; margin-bottom:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <summary style="cursor:pointer; font-weight:bold; color:#0d7a5f; font-size:14px;">
+        🕌 ${g.name} (${g.portions.length} ورد${dueInGroup > 0 ? ' — ' + dueInGroup + ' مستحق' : ''})
+      </summary>
+      <div style="margin-top:8px;">
+        <button class="btn small red" onclick="deleteQuranSurah(${g.surah})" style="margin-bottom:8px;">🗑️ حذف كل أوراد السورة</button>`;
     g.portions.forEach(q => html += renderQuranScopeItem(q, !q.nextReview || q.nextReview <= today));
     html += `</div></details>`;
   });
+  
   body.innerHTML = html;
 }
-function renderQuranScopeItem(q, isDue) { return `<div class="quran-scope ${isDue ? 'due' : ''}" onclick="startQuranTashih(${q.id})"><div><div style="font-size:15px; font-weight:bold;">🕌 ${q.surahName} — آيات ${q.from} إلى ${q.to}</div><div style="font-size:12px; color:#8a99ae; margin-top:4px;">صندوق ${q.box} — القادم: ${q.nextReview || 'اليوم'}</div></div><div style="display:flex; gap:6px; align-items:center;">${isDue ? '<span style="font-size:20px;">🔴</span>' : '<span style="font-size:20px;">✅</span>'}<button class="btn small red" onclick="event.stopPropagation(); deleteQuranScope(${q.id})">🗑️</button></div></div>`; }
-function startQuranTashih(scopeId) { const scope = db.quran.find(q => q.id === scopeId); if (!scope) return; quranReviewState = { scopeId, index: 0, showing: false, ratings: [] }; renderQuranTashih(); }
+
+function setQuranStyle(style) {
+  quranReviewStyle = style;
+  renderQuranReview();
+}
+
+function renderQuranScopeItem(q, isDue) {
+  return `<div class="quran-scope ${isDue ? 'due' : ''}" onclick="startQuranTashih(${q.id})">
+    <div>
+      <div style="font-size:15px; font-weight:bold;">🕌 ${q.surahName} — آيات ${q.from} إلى ${q.to}</div>
+      <div style="font-size:12px; color:#8a99ae; margin-top:4px;">صندوق ${q.box} — القادم: ${q.nextReview || 'اليوم'}</div>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      ${isDue ? '<span style="font-size:20px;">🔴</span>' : '<span style="font-size:20px;">✅</span>'}
+      <button class="btn small red" onclick="event.stopPropagation(); deleteQuranScope(${q.id})">🗑️</button>
+    </div>
+  </div>`;
+}
+
+/** بدء مراجعة نطاق (حسب النمط) */
+function startQuranTashih(scopeId) {
+  const scope = db.quran.find(q => q.id === scopeId);
+  if (!scope) return;
+  quranReviewState = { scopeId, index: 0, showing: false, ratings: [], arrangeOrder: null };
+  renderQuranTashih();
+}
+
+/** عرض التسميع (حسب النمط) */
 function renderQuranTashih() {
-  const body = document.getElementById('reviewBody'); const state = quranReviewState; const scope = db.quran.find(q => q.id === state.scopeId);
+  const body = document.getElementById('reviewBody');
+  const state = quranReviewState;
+  const scope = db.quran.find(q => q.id === state.scopeId);
   if (!scope) { quranReviewState = null; renderQuranReview(); return; }
+  
   if (state.index >= scope.ayahs.length) { finishQuranScope(); return; }
-  const ayah = scope.ayahs[state.index]; const total = scope.ayahs.length; const ayahNum = ayah.number;
-  let html = `<div class="quran-info">🕌 ${scope.surahName} — آية ${ayahNum} (${state.index + 1} من ${total})</div><div class="quran-ayah ${state.showing ? '' : 'quran-hidden'}">${state.showing ? ayah.text : '👁️ النص مخفي'}</div>`;
-  if (!state.showing) { html += `<button class="btn full blue" onclick="playAyahAudio(${scope.surah}, ${ayahNum}, this)" style="margin-bottom:8px;">🔊 استمع (المعيقلي)</button><button class="btn full" onclick="quranShowText()">👁️ أظهر النص</button><button class="btn full gray" onclick="quranCancel()" style="margin-top:8px;">إلغاء</button>`; }
-  else { html += `<div style="text-align:center; margin-bottom:8px; font-size:13px; color:#5a6a7e;">كيف كان تسميعك؟</div><button class="btn full red" onclick="quranRate('forgot')" style="margin-bottom:8px;">😰 نسيت</button><button class="btn full" onclick="quranRate('hard')" style="margin-bottom:8px; background:#fb8c00;">🤔 تعثرت</button><button class="btn full" onclick="quranRate('good')">😌 متقن</button>`; }
+  
+  // نمط ترتيب الآيات
+  if (quranReviewStyle === 'arrange') {
+    renderQuranArrange(scope, state);
+    return;
+  }
+  
+  const ayah = scope.ayahs[state.index];
+  const total = scope.ayahs.length;
+  const ayahNum = ayah.number;
+  
+  let html = `<div class="quran-info">🕌 ${scope.surahName} — آية ${ayahNum} (${state.index + 1} من ${total})</div>`;
+  
+  // نمط إكمال الآية: يظهر أول كلمتين
+  if (quranReviewStyle === 'complete' && !state.showing) {
+    const words = ayah.text.split(' ');
+    const firstWords = words.slice(0, Math.min(2, words.length)).join(' ');
+    html += `<div class="quran-ayah">${firstWords} ...</div>`;
+  } else {
+    html += `<div class="quran-ayah ${state.showing ? '' : 'quran-hidden'}">${state.showing ? ayah.text : '👁️ النص مخفي'}</div>`;
+  }
+  
+  if (!state.showing) {
+    html += `<button class="btn full blue" onclick="playAyahAudio(${scope.surah}, ${ayahNum}, this)" style="margin-bottom:8px;">🔊 استمع (المعيقلي)</button>`;
+    html += `<button class="btn full" onclick="quranShowText()">👁️ أظهر النص</button>`;
+    html += `<button class="btn full gray" onclick="quranCancel()" style="margin-top:8px;">إلغاء</button>`;
+  } else {
+    html += `<div style="text-align:center; margin-bottom:8px; font-size:13px; color:#5a6a7e;">كيف كان تسميعك؟</div>`;
+    html += `<button class="btn full red" onclick="quranRate('forgot')" style="margin-bottom:8px;">😰 نسيت</button>`;
+    html += `<button class="btn full" onclick="quranRate('hard')" style="margin-bottom:8px; background:#fb8c00;">🤔 تعثرت</button>`;
+    html += `<button class="btn full" onclick="quranRate('good')">😌 متقن</button>`;
+  }
+  
   body.innerHTML = html;
 }
-function quranShowText() { quranReviewState.showing = true; renderQuranTashih(); }
-async function quranRate(rating) { const state = quranReviewState; const scope = db.quran.find(q => q.id === state.scopeId); state.ratings.push(rating); state.index++; state.showing = false; stopAudio(); if (state.index >= scope.ayahs.length) { await finishQuranScope(); return; } renderQuranTashih(); }
-async function finishQuranScope() {
-  const state = quranReviewState; const scope = db.quran.find(q => q.id === state.scopeId); if (!scope) { quranReviewState = null; renderQuranReview(); return; }
-  const ratings = state.ratings; const forgotCount = ratings.filter(r => r === 'forgot').length; const hardCount = ratings.filter(r => r === 'hard').length; const goodCount = ratings.filter(r => r === 'good').length;
-  let finalRating; if (forgotCount > ratings.length / 2) finalRating = 'forgot'; else if (hardCount > ratings.length / 2) finalRating = 'hard'; else finalRating = 'good';
-  if (finalRating === 'forgot') scope.box = 1; else if (finalRating === 'hard') scope.box = Math.max(1, scope.box || 1); else scope.box = Math.min((scope.box || 1) + 1, 5);
-  const days = [1, 3, 7, 14, 30]; const today = new Date(); today.setDate(today.getDate() + days[scope.box - 1]); scope.nextReview = today.toISOString().split('T')[0];
-  markDailyDone(); await saveDB();
-  const completedId = state.scopeId; const remaining = db.quran.filter(q => q.id !== completedId && (!q.nextReview || q.nextReview <= getToday()));
-  let html = `<div class="card" style="cursor:default; text-align:center;"><div style="font-size:48px; margin-bottom:12px;">✅</div><h3>أنجزت: ${scope.surahName} ${scope.from}-${scope.to}</h3><p style="font-size:14px; color:#5a6a7e; margin:12px 0;">نسيت: ${forgotCount} | تعثرت: ${hardCount} | متقن: ${goodCount}</p><p style="font-size:13px; color:#14a37f; font-weight:bold;">📅 المراجعة القادمة: ${scope.nextReview}</p>`;
-  if (remaining.length > 0) html += `<button class="btn full" onclick="quranReviewState = null; startQuranTashih(${remaining[0].id});" style="margin-top:12px;">➡️ الورد التالي (${remaining.length} متبقي)</button>`;
-  html += `<button class="btn full gray" onclick="quranReviewState = null; renderQuranReview();" style="margin-top:8px;">قائمة الأوراد</button></div>`;
-  quranReviewState = null; document.getElementById('reviewBody').innerHTML = html;
+
+/** عرض نمط ترتيب الآيات */
+function renderQuranArrange(scope, state) {
+  const body = document.getElementById('reviewBody');
+  
+  // خذ 3 آيات عشوائية من النطاق (أو أقل إذا كان النطاق أقل)
+  if (!state.arrangeOrder) {
+    const indices = [];
+    const count = Math.min(3, scope.ayahs.length);
+    while (indices.length < count) {
+      const r = Math.floor(Math.random() * scope.ayahs.length);
+      if (!indices.includes(r)) indices.push(r);
+    }
+    // خلطهم
+    const shuffled = indices.map(i => ({ index: i, ayah: scope.ayahs[i] })).sort(() => Math.random() - 0.5);
+    state.arrangeOrder = { original: indices, current: shuffled, selected: [] };
+  }
+  
+  const order = state.arrangeOrder;
+  
+  let html = `<div class="quran-info">🕌 ${scope.surahName} — رتّب الآيات</div>`;
+  html += `<div style="font-size:13px; color:#5a6a7e; text-align:center; margin-bottom:12px;">اضغط على الآيات بالترتيب الصحيح</div>`;
+  
+  order.current.forEach((item, i) => {
+    if (item.placed) return;
+    html += `<div class="quran-ayah" style="cursor:pointer; font-size:18px;" onclick="pickArrange(${i})">${item.ayah.text}</div>`;
+  });
+  
+  if (order.selected.length > 0) {
+    html += `<div style="margin-top:12px; font-size:13px; color:#5a6a7e; text-align:center;">ترتيبك:</div>`;
+    order.selected.forEach(s => {
+      html += `<div class="quran-ayah" style="font-size:18px; background:#e8f5f1;">${s.text}</div>`;
+    });
+  }
+  
+  html += `<button class="btn full gray" onclick="quranCancel()" style="margin-top:12px;">إلغاء</button>`;
+  body.innerHTML = html;
 }
+
+/** اختيار آية في نمط الترتيب */
+function pickArrange(index) {
+  const state = quranReviewState;
+  const scope = db.quran.find(q => q.id === state.scopeId);
+  const order = state.arrangeOrder;
+  
+  const item = order.current[index];
+  item.placed = true;
+  order.selected.push(item);
+  
+  // تحقق إذا انتهى الترتيب
+  if (order.selected.length === order.current.length) {
+    // تحقق من الترتيب الصحيح
+    const correct = order.original.slice().sort((a, b) => a - b);
+    const userOrder = order.selected.map(x => x.index);
+    const isCorrect = JSON.stringify(correct) === JSON.stringify(userOrder);
+    
+    if (isCorrect) {
+      alert('✅ ترتيب صحيح!');
+      // التقييم
+      quranRate('good');
+    } else {
+      alert('❌ ترتيب خاطئ. حاول مرة أخرى');
+      state.arrangeOrder = null;
+      renderQuranTashih();
+    }
+    return;
+  }
+  
+  renderQuranTashih();
+}
+
+/** إظهار النص */
+function quranShowText() {
+  quranReviewState.showing = true;
+  renderQuranTashih();
+}
+
+/** تقييم آية */
+async function quranRate(rating) {
+  const state = quranReviewState;
+  const scope = db.quran.find(q => q.id === state.scopeId);
+  state.ratings.push(rating);
+  state.index++;
+  state.showing = false;
+  stopAudio();
+  
+  if (state.index >= scope.ayahs.length) {
+    await finishQuranScope();
+    return;
+  }
+  renderQuranTashih();
+}
+
+/** إنهاء نطاق القرآن */
+async function finishQuranScope() {
+  const state = quranReviewState;
+  const scope = db.quran.find(q => q.id === state.scopeId);
+  if (!scope) { quranReviewState = null; renderQuranReview(); return; }
+  
+  const ratings = state.ratings;
+  const forgotCount = ratings.filter(r => r === 'forgot').length;
+  const hardCount = ratings.filter(r => r === 'hard').length;
+  const goodCount = ratings.filter(r => r === 'good').length;
+  
+  // تحديد التقييم الإجمالي
+  let finalRating;
+  if (forgotCount > ratings.length / 2) finalRating = 'forgot';
+  else if (hardCount > ratings.length / 2) finalRating = 'hard';
+  else finalRating = 'good';
+  
+  // تحديث الصندوق
+  if (finalRating === 'forgot') scope.box = 1;
+  else if (finalRating === 'hard') scope.box = Math.max(1, scope.box || 1);
+  else scope.box = Math.min((scope.box || 1) + 1, 5);
+  
+  const days = [1, 3, 7, 14, 30];
+  const today = new Date();
+  today.setDate(today.getDate() + days[scope.box - 1]);
+  scope.nextReview = today.toISOString().split('T')[0];
+  
+  markDailyDone();
+  await saveDB();
+  
+  const completedId = state.scopeId;
+  const remaining = db.quran.filter(q => q.id !== completedId && (!q.nextReview || q.nextReview <= getToday()));
+  
+  let html = `<div class="card" style="cursor:default; text-align:center;">
+    <div style="font-size:48px; margin-bottom:12px;">✅</div>
+    <h3>أنجزت: ${scope.surahName} ${scope.from}-${scope.to}</h3>
+    <p style="font-size:14px; color:#5a6a7e; margin:12px 0;">نسيت: ${forgotCount} | تعثرت: ${hardCount} | متقن: ${goodCount}</p>
+    <p style="font-size:13px; color:#14a37f; font-weight:bold;">📅 المراجعة القادمة: ${scope.nextReview}</p>`;
+  
+  if (remaining.length > 0) {
+    html += `<button class="btn full" onclick="quranReviewState = null; startQuranTashih(${remaining[0].id});" style="margin-top:12px;">➡️ الورد التالي (${remaining.length} متبقي)</button>`;
+  }
+  html += `<button class="btn full gray" onclick="quranReviewState = null; renderQuranReview();" style="margin-top:8px;">قائمة الأوراد</button></div>`;
+  
+  quranReviewState = null;
+  document.getElementById('reviewBody').innerHTML = html;
+}
+
 function quranCancel() { stopAudio(); quranReviewState = null; renderQuranReview(); }
 async function deleteQuranScope(id) { if (!confirm('حذف هذا النطاق؟')) return; db.quran = db.quran.filter(q => q.id !== id); await saveDB(); renderQuranReview(); }
-async function deleteQuranSurah(surahNum) { const portions = db.quran.filter(q => q.surah === surahNum); if (portions.length === 0) return; if (!confirm(`حذف ${portions.length} ورد من سورة ${portions[0].surahName}؟`)) return; db.quran = db.quran.filter(q => q.surah !== surahNum); await saveDB(); renderQuranReview(); }
+async function deleteQuranSurah(surahNum) {
+  const portions = db.quran.filter(q => q.surah === surahNum);
+  if (portions.length === 0) return;
+  if (!confirm(`حذف ${portions.length} ورد من سورة ${portions[0].surahName}؟`)) return;
+  db.quran = db.quran.filter(q => q.surah !== surahNum);
+  await saveDB();
+  renderQuranReview();
+}
 
-// ==================== ماذا الآن ====================
+// ============================================================
+// ==================== 12. شاشة "ماذا الآن؟" ====================
+// ============================================================
+
 async function renderNow() {
   const hour = new Date().getHours();
-  document.getElementById('greeting').textContent = (hour < 12 ? 'صباح الخير ☀️' : hour < 17 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙') + ' — ماذا نفعل الآن؟';
+  const greeting = hour < 12 ? 'صباح الخير ☀️' : hour < 17 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙';
+  document.getElementById('greeting').textContent = greeting + ' — ماذا نفعل الآن؟';
+  
   const today = getToday();
   const dueCards = db.cards.filter(c => !c.nextReview || c.nextReview <= today);
   const dueQuran = db.quran.filter(q => !q.nextReview || q.nextReview <= today);
+  
   document.getElementById('dueCount').textContent = dueCards.length + dueQuran.length;
   document.getElementById('sourceCount').textContent = db.sources.length;
   document.getElementById('cardCount').textContent = db.cards.length;
+  
   renderStreakBar();
+  
   const list = document.getElementById('nowList');
   list.innerHTML = '';
-  const oldBanner = document.getElementById('backupBanner'); if (oldBanner) oldBanner.remove();
+  
+  // شريط التذكير بالنسخ الاحتياطي
+  const oldBanner = document.getElementById('backupBanner');
+  if (oldBanner) oldBanner.remove();
   const lastBackup = db.lastBackup ? new Date(db.lastBackup) : null;
   const daysSince = lastBackup ? Math.floor((new Date() - lastBackup) / 86400000) : 999;
   if (daysSince >= 7) {
     const banner = document.createElement('div');
     banner.id = 'backupBanner';
     banner.className = 'backup-banner';
-    banner.innerHTML = `<div>⚠️ لم تقم بنسخة احتياطية منذ ${daysSince === 999 ? 'فترة طويلة' : daysSince + ' يوم'}</div><button onclick="exportData()">💾 نسخة الآن</button>`;
+    banner.innerHTML = `<div>⚠️ لم تقم بنسخة احتياطية منذ ${daysSince === 999 ? 'فترة طويلة' : daysSince + ' يوم'}</div>
+      <button onclick="exportData()">💾 نسخة الآن</button>`;
     list.parentNode.insertBefore(banner, list);
   }
+  
+  // إذا لا يوجد شيء
   if (db.sources.length === 0 && dueCards.length === 0 && dueQuran.length === 0 && db.tasks.length === 0) {
     list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`;
     return;
   }
+  
+  // أولوية: ورد القرآن
   if (dueQuran.length > 0) {
-    list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review'); setTimeout(() => { reviewMode = 'quran'; renderReview(); }, 100);"><div class="label">🔴 ورد القرآن مستحق</div><h3>مراجعة ${dueQuran.length} ورد</h3><p>اضغط للبدء (صوت المعيقلي)</p></div>`;
+    list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review'); setTimeout(() => { reviewMode = 'quran'; renderReview(); }, 100);">
+      <div class="label">🔴 ورد القرآن مستحق</div>
+      <h3>مراجعة ${dueQuran.length} ورد</h3>
+      <p>اضغط للبدء (صوت المعيقلي)</p>
+    </div>`;
   }
+  
+  // أولوية: البطاقات
   if (dueCards.length > 0) {
-    list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')"><div class="label">🔴 بطاقات مستحقة</div><h3>مراجعة ${dueCards.length} بطاقة</h3><p>اضغط للبدء</p></div>`;
+    list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')">
+      <div class="label">🔴 بطاقات مستحقة</div>
+      <h3>مراجعة ${dueCards.length} بطاقة</h3>
+      <p>اضغط للبدء</p>
+    </div>`;
   }
+  
+  // المهام
   list.innerHTML += renderTasksSection();
-  db.sources.slice(0, 3).forEach(src => {
-    list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})"><div class="label">📖 قيد الدراسة</div><h3>${src.title}</h3><p>${src.domain} — ${src.type}</p></div>`;
+  
+  // مصادر قيد الدراسة
+  db.sources.filter(s => s.status === 'studying' || !s.status).slice(0, 3).forEach(src => {
+    list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})">
+      <div class="label">📖 قيد الدراسة</div>
+      <h3>${src.title}</h3>
+      <p>${src.domain} — ${src.type}</p>
+    </div>`;
   });
 }
 
-// ==================== مجالاتي ====================
+// ============================================================
+// ==================== 13. شاشة مجالاتي ====================
+// ============================================================
+
 function renderDomains() {
   const view = document.getElementById('domainsView');
+  
+  // عرض المجالات الرئيسية
   if (currentView === 'domains-main') {
-    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><h2 style="font-size:18px;">📚 مجالاتي</h2><button class="btn small gray" onclick="openDomainManager()">⚙️ إدارة</button></div>`;
-    db.domains.forEach(d => { const count = db.sources.filter(s => s.domain === d.name).length; html += `<div class="domain-item" onclick="openDomain('${d.name}')"><div><div class="name">${d.icon} ${d.name}</div><div class="count">${count} مصدر</div></div><span class="badge">${count}</span></div>`; });
-    view.innerHTML = html; return;
-  }
-  if (currentView === 'domain-detail') { const sources = db.sources.filter(s => s.domain === currentDomain); let html = `<h2 style="font-size:18px; margin-bottom:12px;">${currentDomain}</h2>`; if (sources.length === 0) html += `<div class="empty"><div class="big">📭</div><p>لا توجد مصادر</p></div>`; else sources.forEach(src => { const sc = db.summaries.filter(s => s.sourceId === src.id).length; const cc = db.cards.filter(c => c.sourceId === src.id).length; const fc = (src.files || []).length; html += `<div class="card clickable" onclick="openSource(${src.id})"><h3>${src.title}</h3><p>${src.type} — ${sc} ملخص — ${cc} بطاقة — ${fc} ملف</p></div>`; }); view.innerHTML = html; return; }
-  if (currentView === 'source-detail') {
-    const src = db.sources.find(s => s.id === currentSourceId); if (!src) { currentView = 'domains-main'; renderDomains(); return; }
-    const summaries = db.summaries.filter(s => s.sourceId === src.id); const cards = db.cards.filter(c => c.sourceId === src.id);
-    let html = `<h2 style="font-size:18px; margin-bottom:4px;">${src.title}</h2><p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">${src.domain} — ${src.type}</p>`;
-    html += `<h3 style="font-size:15px; margin-bottom:8px;">📎 الملفات (${(src.files || []).length})</h3>`;
-    if (!src.files || src.files.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
-    else src.files.forEach(f => { html += `<div class="file-row"><span style="font-size:13px;">📄 ${f.name}</span><div><button class="btn small" onclick="openFile('${f.id}')">📖 داخلي</button><button class="btn small gray" onclick="openFileExternal('${f.id}')">📤 خارجي</button><button class="btn small gray" onclick="splitPdfFlow('${f.id}')">✂️ تقسيم</button></div></div>`; });
-    html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف</button>`;
-    if (src.link) html += `<div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button><button class="btn small gray" onclick="summarizeLink('${src.link}', ${src.id})">✂️ تلخيص الرابط</button></div>`;
-    html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
-    if (summaries.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
-    else summaries.forEach((s, idx) => { const wordCount = s.content.trim().split(/\s+/).length; const dateStr = new Date(s.createdAt).toLocaleDateString('ar-EG'); html += `<div class="summary-box"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="color:#0d7a5f;">ملخص #${idx + 1}</b><span style="font-size:11px; color:#8a99ae;">${wordCount} كلمة — ${dateStr}</span></div><div class="btn-row"><button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF</button>${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button><button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل</button>` : ''}<button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button><button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button></div></div>`; });
-    html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
-    html += `<h3 style="font-size:15px; margin-bottom:8px;">🃏 البطاقات (${cards.length})</h3>`;
-    if (cards.length === 0) html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
-    else cards.forEach(c => html += `<div class="card-item"><b>س:</b> ${c.question}<br><b>ج:</b> ${c.answer}<br><span class="box-badge">صندوق ${c.box}</span><div class="btn-row"><button class="btn small red" onclick="deleteCard(${c.id})">🗑️ حذف</button></div></div>`);
-    html += `<button class="btn small" onclick="showAddCard()">➕ إضافة بطاقة</button><button class="btn small gray" onclick="showBulkAdd()" style="margin-top:8px;">📋 إضافة بطاقات دفعة</button><button class="btn small red" onclick="deleteAllCardsOfSource(${src.id})" style="margin-top:8px;">🗑️ حذف كل البطاقات</button><button class="btn small red" onclick="deleteSource(${src.id})" style="margin-top:12px;">🗑️ حذف المصدر</button>`;
+    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="font-size:18px;">📚 مجالاتي</h2>
+      <button class="btn small gray" onclick="openDomainManager()">⚙️ إدارة</button>
+    </div>`;
+    db.domains.forEach(d => {
+      const count = db.sources.filter(s => s.domain === d.name).length;
+      html += `<div class="domain-item" onclick="openDomain('${d.name}')">
+        <div>
+          <div class="name">${d.icon} ${d.name}</div>
+          <div class="count">${count} مصدر</div>
+        </div>
+        <span class="badge">${count}</span>
+      </div>`;
+    });
     view.innerHTML = html;
+    return;
+  }
+  
+  // عرض مصادر مجال معين
+  if (currentView === 'domain-detail') {
+    const sources = db.sources.filter(s => s.domain === currentDomain);
+    let html = `<h2 style="font-size:18px; margin-bottom:12px;">${currentDomain}</h2>`;
+    if (sources.length === 0) {
+      html += `<div class="empty"><div class="big">📭</div><p>لا توجد مصادر</p></div>`;
+    } else {
+      sources.forEach(src => {
+        const sc = db.summaries.filter(s => s.sourceId === src.id).length;
+        const cc = db.cards.filter(c => c.sourceId === src.id).length;
+        const fc = (src.files || []).length;
+        const statusIcon = src.status === 'completed' ? '✅' : src.status === 'ignored' ? '⚠️' : '📖';
+        html += `<div class="card clickable" onclick="openSource(${src.id})">
+          <h3>${statusIcon} ${src.title}</h3>
+          <p>${src.type} — ${sc} ملخص — ${cc} بطاقة — ${fc} ملف</p>
+        </div>`;
+      });
+    }
+    view.innerHTML = html;
+    return;
+  }
+  
+  // عرض تفاصيل مصدر
+  if (currentView === 'source-detail') {
+    renderSourceDetail();
   }
 }
-function openDomain(name) { currentDomain = name; currentView = 'domain-detail'; history.pushState({ screen: 'domains', view: 'domain-detail', domain: name }, ''); renderDomains(); }
-function openSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); renderDomains(); }
-function jumpToSource(id) { const src = db.sources.find(s => s.id === id); if (!src) return; currentDomain = src.domain; currentSourceId = id; currentView = 'source-detail'; history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, ''); showScreen('domains'); }
 
-// ==================== البحث ====================
+/** عرض تفاصيل مصدر كاملة */
+function renderSourceDetail() {
+  const view = document.getElementById('domainsView');
+  const src = db.sources.find(s => s.id === currentSourceId);
+  if (!src) { currentView = 'domains-main'; renderDomains(); return; }
+  const summaries = db.summaries.filter(s => s.sourceId === src.id);
+  const cards = db.cards.filter(c => c.sourceId === src.id);
+  
+  // شريط الحالة + زر النقل
+  const statusLabels = { 'studying': '📖 قيد الدراسة', 'completed': '✅ مكتمل', 'ignored': '⚠️ مهمل' };
+  let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <h2 style="font-size:18px; margin:0;">${src.title}</h2>
+    <button class="btn small gray" onclick="openTransferSource(${src.id})">📤 نقل</button>
+  </div>`;
+  html += `<p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">${src.domain} — ${src.type}</p>`;
+  
+  // شريط الحالة
+  html += `<div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+    <button class="btn small ${src.status === 'studying' || !src.status ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'studying')">📖 أدرسه</button>
+    <button class="btn small ${src.status === 'completed' ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'completed')">✅ أنهيته</button>
+    <button class="btn small ${src.status === 'ignored' ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'ignored')">⚠️ مهمل</button>
+  </div>`;
+  
+  // الملفات
+  html += `<h3 style="font-size:15px; margin-bottom:8px;">📎 الملفات (${(src.files || []).length})</h3>`;
+  if (!src.files || src.files.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
+  } else {
+    src.files.forEach(f => {
+      html += `<div class="file-row">
+        <span style="font-size:13px;">📄 ${f.name}</span>
+        <div>
+          <button class="btn small" onclick="openFile('${f.id}')">📖 داخلي</button>
+          <button class="btn small gray" onclick="openFileExternal('${f.id}')">📤 خارجي</button>
+          <button class="btn small gray" onclick="splitPdfFlow('${f.id}')">✂️ تقسيم</button>
+        </div>
+      </div>`;
+    });
+  }
+  html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف</button>`;
+  
+  // الرابط
+  if (src.link) {
+    html += `<div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button>
+      <button class="btn small gray" onclick="summarizeLink('${src.link}', ${src.id})">✂️ تلخيص الرابط</button>
+    </div>`;
+  }
+  
+  // الملخصات
+  html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
+  if (summaries.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
+  } else {
+    summaries.forEach((s, idx) => {
+      const wordCount = s.content.trim().split(/\s+/).length;
+      const dateStr = new Date(s.createdAt).toLocaleDateString('ar-EG');
+      html += `<div class="summary-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <b style="color:#0d7a5f;">ملخص #${idx + 1}</b>
+          <span style="font-size:11px; color:#8a99ae;">${wordCount} كلمة — ${dateStr}</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF</button>
+          ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
+          <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل</button>` : ''}
+          <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
+          <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
+        </div>
+      </div>`;
+    });
+  }
+  html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
+  
+  // البطاقات
+  html += `<h3 style="font-size:15px; margin-bottom:8px;">📇 البطاقات (${cards.length})</h3>`;
+  if (cards.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
+  } else {
+    cards.forEach(c => {
+      html += `<div class="card-item">
+        <b>س:</b> ${c.question}<br>
+        <b>ج:</b> ${c.answer}<br>
+        <span class="box-badge">صندوق ${c.box}</span>
+        <div class="btn-row">
+          <button class="btn small gray" onclick="editCard(${c.id})">✏️ تعديل</button>
+          <button class="btn small red" onclick="deleteCard(${c.id})">🗑️ حذف</button>
+        </div>
+      </div>`;
+    });
+  }
+  
+  html += `<button class="btn small" onclick="showAddCard()">➕ إضافة بطاقة</button>
+    <button class="btn small gray" onclick="showBulkAdd()" style="margin-top:8px;">📋 إضافة بطاقات دفعة</button>
+    <button class="btn small red" onclick="deleteAllCardsOfSource(${src.id})" style="margin-top:8px;">🗑️ حذف كل البطاقات</button>
+    <button class="btn small red" onclick="deleteSource(${src.id})" style="margin-top:12px;">🗑️ حذف المصدر</button>`;
+  
+  view.innerHTML = html;
+}
+
+/** تغيير حالة المصدر */
+async function setSourceStatus(id, status) {
+  const src = db.sources.find(s => s.id === id);
+  if (!src) return;
+  src.status = status;
+  await saveDB();
+  renderSourceDetail();
+  alert('✅ تم تحديث الحالة');
+}
+
+/** فتح نافذة نقل مصدر */
+function openTransferSource(sourceId) {
+  const src = db.sources.find(s => s.id === sourceId);
+  if (!src) return;
+  
+  const otherDomains = db.domains.filter(d => d.name !== src.domain);
+  if (otherDomains.length === 0) return alert('لا توجد مجالات أخرى');
+  
+  let html = `<div class="card" style="cursor:default;">
+    <h3>📤 نقل المصدر</h3>
+    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">المصدر: <b>${src.title}</b></p>
+    <p style="font-size:13px; color:#5a6a7e; margin-bottom:8px;">المجال الحالي: <b>${src.domain}</b></p>
+    <label class="form-label">المجال الجديد:</label>`;
+  
+  otherDomains.forEach(d => {
+    html += `<button class="btn full gray" onclick="doTransferSource(${sourceId}, '${d.name.replace(/'/g, "\\'")}')" style="margin-bottom:8px;">${d.icon} ${d.name}</button>`;
+  });
+  
+  html += `<button class="btn full gray" onclick="renderSourceDetail()" style="margin-top:8px;">إلغاء</button>
+  </div>`;
+  
+  document.getElementById('domainsView').innerHTML = html;
+}
+
+/** تنفيذ نقل مصدر */
+async function doTransferSource(sourceId, newDomain) {
+  const src = db.sources.find(s => s.id === sourceId);
+  if (!src) return;
+  const oldDomain = src.domain;
+  src.domain = newDomain;
+  await saveDB();
+  alert(`✅ تم نقل "${src.title}" من "${oldDomain}" إلى "${newDomain}"`);
+  // تحديث العرض
+  currentDomain = newDomain;
+  currentView = 'domain-detail';
+  renderDomains();
+}
+
+// ============================================================
+// ==================== 14. البحث الموحد ====================
+// ============================================================
+
 function openSearch() { switchScreen('search'); }
+
 function performSearch() {
-  const query = document.getElementById('searchInput').value.trim().toLowerCase(); const results = document.getElementById('searchResults');
-  if (!query || query.length < 2) { results.innerHTML = '<p style="text-align:center; color:#8a99ae; padding:20px;">اكتب كلمتين على الأقل...</p>'; return; }
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const results = document.getElementById('searchResults');
+  if (!query || query.length < 2) {
+    results.innerHTML = '<p style="text-align:center; color:#8a99ae; padding:20px;">اكتب كلمتين على الأقل...</p>';
+    return;
+  }
+  
   const sourceResults = db.sources.filter(s => s.title.toLowerCase().includes(query));
   const summaryResults = db.summaries.filter(s => s.content.toLowerCase().includes(query));
   const cardResults = db.cards.filter(c => c.question.toLowerCase().includes(query) || c.answer.toLowerCase().includes(query));
   const taskResults = db.tasks.filter(t => t.title.toLowerCase().includes(query));
+  
   let html = '';
-  if (sourceResults.length > 0) { html += `<div class="search-category">📚 المصادر (${sourceResults.length})</div>`; sourceResults.slice(0, 5).forEach(s => { html += `<div class="search-result" onclick="jumpToSource(${s.id})"><b>${s.title}</b><br><span style="font-size:12px; color:#5a6a7e;">${s.domain} — ${s.type}</span></div>`; }); }
-  if (summaryResults.length > 0) { html += `<div class="search-category" style="margin-top:16px;">📝 الملخصات (${summaryResults.length})</div>`; summaryResults.slice(0, 5).forEach(s => { const src = db.sources.find(x => x.id === s.sourceId); const snippet = s.content.substring(0, 120).replace(/[#*]/g, ''); html += `<div class="search-result" onclick="jumpToSource(${s.sourceId})"><b>${src ? src.title : 'ملخص'}</b><br><span style="font-size:12px; color:#5a6a7e;">...${snippet}...</span></div>`; }); }
-  if (cardResults.length > 0) { html += `<div class="search-category" style="margin-top:16px;">🃏 البطاقات (${cardResults.length})</div>`; cardResults.slice(0, 5).forEach(c => { html += `<div class="search-result" onclick="jumpToSource(${c.sourceId})"><b>س:</b> ${c.question}<br><span style="font-size:12px; color:#5a6a7e;"><b>ج:</b> ${c.answer.substring(0, 100)}</span></div>`; }); }
-  if (taskResults.length > 0) { html += `<div class="search-category" style="margin-top:16px;">📋 المهام (${taskResults.length})</div>`; taskResults.slice(0, 5).forEach(t => { html += `<div class="search-result"><b>${t.title}</b><br><span style="font-size:12px; color:#5a6a7e;">${t.dueDate || 'بدون تاريخ'}</span></div>`; }); }
+  
+  if (sourceResults.length > 0) {
+    html += `<div class="search-category">📚 المصادر (${sourceResults.length})</div>`;
+    sourceResults.slice(0, 5).forEach(s => {
+      html += `<div class="search-result" onclick="jumpToSource(${s.id})">
+        <b>${s.title}</b><br>
+        <span style="font-size:12px; color:#5a6a7e;">${s.domain} — ${s.type}</span>
+      </div>`;
+    });
+  }
+  
+  if (summaryResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">📝 الملخصات (${summaryResults.length})</div>`;
+    summaryResults.slice(0, 5).forEach(s => {
+      const src = db.sources.find(x => x.id === s.sourceId);
+      const snippet = s.content.substring(0, 120).replace(/[#*]/g, '');
+      html += `<div class="search-result" onclick="jumpToSource(${s.sourceId})">
+        <b>${src ? src.title : 'ملخص'}</b><br>
+        <span style="font-size:12px; color:#5a6a7e;">...${snippet}...</span>
+      </div>`;
+    });
+  }
+  
+  if (cardResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">📇 البطاقات (${cardResults.length})</div>`;
+    cardResults.slice(0, 5).forEach(c => {
+      html += `<div class="search-result" onclick="jumpToSource(${c.sourceId})">
+        <b>س:</b> ${c.question}<br>
+        <span style="font-size:12px; color:#5a6a7e;"><b>ج:</b> ${c.answer.substring(0, 100)}</span>
+      </div>`;
+    });
+  }
+  
+  if (taskResults.length > 0) {
+    html += `<div class="search-category" style="margin-top:16px;">📋 المهام (${taskResults.length})</div>`;
+    taskResults.slice(0, 5).forEach(t => {
+      html += `<div class="search-result">
+        <b>${t.title}</b><br>
+        <span style="font-size:12px; color:#5a6a7e;">${t.dueDate || 'بدون تاريخ'}</span>
+      </div>`;
+    });
+  }
+  
   if (html === '') html = '<p style="text-align:center; color:#8a99ae; padding:20px;">لا نتائج</p>';
   results.innerHTML = html;
 }
 
-// ==================== عارض PDF + ملء الشاشة ====================
+// ============================================================
+// ==================== 15. عارض PDF ====================
+// ============================================================
+
 let pdfDoc = null, pdfCurrentPage = 1, pdfScale = 1.5, currentPdfFileId = null;
+
 async function openFile(fileId) {
   currentPdfFileId = fileId;
-  const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود');
+  const fileData = await getData(fileId);
+  if (!fileData) return alert('الملف غير موجود');
   const isPdf = (fileData.type === 'application/pdf') || (fileData.name && fileData.name.toLowerCase().endsWith('.pdf'));
-  if (!isPdf) { const blob = new Blob([fileData.data], { type: fileData.type }); const url = URL.createObjectURL(blob); document.getElementById('domainsView').innerHTML = `<div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;"><button class="btn gray" onclick="openSource(${currentSourceId})">→ رجوع</button><span style="font-size:13px; color:#5a6a7e;">📄 ${fileData.name}</span></div><iframe src="${url}" style="width:100%; height:80vh; border:none; border-radius:12px; background:white;"></iframe>`; return; }
+  
+  if (!isPdf) {
+    const blob = new Blob([fileData.data], { type: fileData.type });
+    const url = URL.createObjectURL(blob);
+    document.getElementById('domainsView').innerHTML = `
+      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+        <button class="btn gray" onclick="openSource(${currentSourceId})">→ رجوع</button>
+        <span style="font-size:13px; color:#5a6a7e;">📄 ${fileData.name}</span>
+      </div>
+      <iframe src="${url}" style="width:100%; height:80vh; border:none; border-radius:12px; background:white;"></iframe>`;
+    return;
+  }
+  
   document.getElementById('domainsView').innerHTML = `<div class="loading"><div class="spinner"></div>جاري فتح الملف...</div>`;
+  
   try {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const blob = new Blob([fileData.data], { type: 'application/pdf' }); const arrayBuffer = await blob.arrayBuffer();
-    pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise; pdfCurrentPage = 1; pdfScale = 1.5;
-    document.getElementById('domainsView').innerHTML = `<div style="display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;"><button class="btn gray small" onclick="openSource(${currentSourceId})">→ رجوع</button><span style="font-size:13px; color:#5a6a7e; flex:1;">📄 ${fileData.name}</span><button class="btn small blue" onclick="openFullscreenPdf()">⛶ ملء الشاشة</button></div><div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px; background:white; padding:8px; border-radius:8px; flex-wrap:wrap;"><button class="btn small gray" onclick="pdfGoPage(1)">⏮ البداية</button><button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage - 1)">◀ السابق</button><span id="pdfPageInfo" style="font-size:13px; color:#5a6a7e; min-width:80px; text-align:center;">صفحة 1</span><button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage + 1)">التالي ▶</button><button class="btn small gray" onclick="pdfGoPage(pdfDoc.numPages)">النهاية ⏭</button></div><div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px;"><button class="btn small gray" onclick="pdfChangeZoom(-0.25)">➖ تصغير</button><span id="pdfZoomInfo" style="font-size:12px; color:#5a6a7e;">150%</span><button class="btn small gray" onclick="pdfChangeZoom(0.25)">➕ تكبير</button></div><div id="pdfViewer" style="background:#e0e5ec; padding:8px; border-radius:12px; overflow:auto; max-height:72vh; -webkit-overflow-scrolling:touch;"><div id="pdfPages" style="display:flex; flex-direction:column; align-items:center; gap:12px;"></div></div>`;
-    await renderAllPdfPages(); setupPdfPinchZoom();
-  } catch (e) { document.getElementById('domainsView').innerHTML = `<div class="empty"><div class="big">❌</div><p>فشل: ${e.message}</p><button class="btn small gray" onclick="openSource(${currentSourceId})" style="margin-top:12px;">→ رجوع</button></div>`; }
+    const blob = new Blob([fileData.data], { type: 'application/pdf' });
+    const arrayBuffer = await blob.arrayBuffer();
+    pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    pdfCurrentPage = 1; pdfScale = 1.5;
+    
+    document.getElementById('domainsView').innerHTML = `
+      <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
+        <button class="btn gray small" onclick="openSource(${currentSourceId})">→ رجوع</button>
+        <span style="font-size:13px; color:#5a6a7e; flex:1;">📄 ${fileData.name}</span>
+        <button class="btn small blue" onclick="openFullscreenPdf()">⛶ ملء الشاشة</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px; background:white; padding:8px; border-radius:8px; flex-wrap:wrap;">
+        <button class="btn small gray" onclick="pdfGoPage(1)">⏮ البداية</button>
+        <button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage - 1)">◀ السابق</button>
+        <span id="pdfPageInfo" style="font-size:13px; color:#5a6a7e; min-width:80px; text-align:center;">صفحة 1</span>
+        <button class="btn small gray" onclick="pdfGoPage(pdfCurrentPage + 1)">التالي ▶</button>
+        <button class="btn small gray" onclick="pdfGoPage(pdfDoc.numPages)">النهاية ⏭</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; justify-content:center; margin-bottom:8px;">
+        <button class="btn small gray" onclick="pdfChangeZoom(-0.25)">➖ تصغير</button>
+        <span id="pdfZoomInfo" style="font-size:12px; color:#5a6a7e;">150%</span>
+        <button class="btn small gray" onclick="pdfChangeZoom(0.25)">➕ تكبير</button>
+      </div>
+      <div id="pdfViewer" style="background:#e0e5ec; padding:8px; border-radius:12px; overflow:auto; max-height:72vh; -webkit-overflow-scrolling:touch;">
+        <div id="pdfPages" style="display:flex; flex-direction:column; align-items:center; gap:12px;"></div>
+      </div>`;
+    await renderAllPdfPages();
+    setupPdfPinchZoom();
+  } catch (e) {
+    document.getElementById('domainsView').innerHTML = `
+      <div class="empty"><div class="big">❌</div><p>فشل: ${e.message}</p>
+      <button class="btn small gray" onclick="openSource(${currentSourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
 }
 
+/** فتح PDF في وضع ملء الشاشة */
 async function openFullscreenPdf() {
   if (!pdfDoc) return;
   const fileData = await getData(currentPdfFileId);
@@ -692,7 +1879,6 @@ async function openFullscreenPdf() {
 function closeFullscreenPdf() {
   const el = document.getElementById('fullscreenPdf');
   if (el) el.remove();
-  // إعادة عرض الصفحة العادية
   if (pdfDoc && currentPdfFileId) {
     const doms = document.getElementById('domainsView');
     if (doms && currentSourceId) openSource(currentSourceId);
@@ -702,118 +1888,336 @@ function closeFullscreenPdf() {
 async function renderAllPdfPages() {
   const containers = document.querySelectorAll('#pdfPages');
   if (containers.length === 0) return;
-  // استخدم آخر حاوية (التي في الشاشة الحالية)
   const container = containers[containers.length - 1];
   container.innerHTML = '';
   for (let i = 1; i <= pdfDoc.numPages; i++) {
-    const page = await pdfDoc.getPage(i); const viewport = page.getViewport({ scale: pdfScale }); const canvas = document.createElement('canvas');
-    canvas.id = 'pdf-page-' + i; canvas.style.background = 'white'; canvas.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)'; canvas.style.borderRadius = '6px'; canvas.style.maxWidth = '100%'; canvas.style.height = 'auto'; canvas.width = viewport.width; canvas.height = viewport.height;
-    const ctx = canvas.getContext('2d'); await page.render({ canvasContext: ctx, viewport }).promise; container.appendChild(canvas);
-    const label = document.createElement('div'); label.textContent = `صفحة ${i} / ${pdfDoc.numPages}`; label.style.fontSize = '11px'; label.style.color = '#5a6a7e'; label.style.marginBottom = '8px'; container.appendChild(label);
+    const page = await pdfDoc.getPage(i);
+    const viewport = page.getViewport({ scale: pdfScale });
+    const canvas = document.createElement('canvas');
+    canvas.id = 'pdf-page-' + i;
+    canvas.style.background = 'white';
+    canvas.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+    canvas.style.borderRadius = '6px';
+    canvas.style.maxWidth = '100%';
+    canvas.style.height = 'auto';
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    container.appendChild(canvas);
+    const label = document.createElement('div');
+    label.textContent = `صفحة ${i} / ${pdfDoc.numPages}`;
+    label.style.fontSize = '11px';
+    label.style.color = '#5a6a7e';
+    label.style.marginBottom = '8px';
+    container.appendChild(label);
   }
   const pageInfos = document.querySelectorAll('#pdfPageInfo');
   pageInfos.forEach(el => el.textContent = `صفحة ${pdfCurrentPage} / ${pdfDoc.numPages}`);
 }
-function pdfGoPage(pageNum) { if (!pdfDoc || pageNum < 1 || pageNum > pdfDoc.numPages) return; pdfCurrentPage = pageNum; const pageEl = document.getElementById('pdf-page-' + pageNum); if (pageEl) pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.querySelectorAll('#pdfPageInfo').forEach(el => el.textContent = `صفحة ${pageNum} / ${pdfDoc.numPages}`); }
-async function pdfChangeZoom(delta) { pdfScale = Math.max(0.75, Math.min(3, pdfScale + delta)); document.querySelectorAll('#pdfZoomInfo').forEach(el => el.textContent = Math.round(pdfScale * 100) + '%'); await renderAllPdfPages(); }
+
+function pdfGoPage(pageNum) {
+  if (!pdfDoc || pageNum < 1 || pageNum > pdfDoc.numPages) return;
+  pdfCurrentPage = pageNum;
+  const pageEl = document.getElementById('pdf-page-' + pageNum);
+  if (pageEl) pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelectorAll('#pdfPageInfo').forEach(el => el.textContent = `صفحة ${pageNum} / ${pdfDoc.numPages}`);
+}
+
+async function pdfChangeZoom(delta) {
+  pdfScale = Math.max(0.75, Math.min(3, pdfScale + delta));
+  document.querySelectorAll('#pdfZoomInfo').forEach(el => el.textContent = Math.round(pdfScale * 100) + '%');
+  await renderAllPdfPages();
+}
+
 function setupPdfPinchZoom() {
   document.querySelectorAll('#pdfViewer').forEach(viewer => {
     if (viewer.dataset.pinchSet) return;
     viewer.dataset.pinchSet = '1';
     let startDist = 0, startScale = 1;
-    viewer.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { startDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); startScale = pdfScale; } }, { passive: true });
-    viewer.addEventListener('touchmove', (e) => { if (e.touches.length === 2 && startDist > 0) { const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); const newScale = Math.max(0.75, Math.min(3, startScale * (dist / startDist))); if (Math.abs(newScale - pdfScale) > 0.3) { pdfScale = newScale; document.querySelectorAll('#pdfZoomInfo').forEach(el => el.textContent = Math.round(pdfScale * 100) + '%'); renderAllPdfPages(); } } }, { passive: true });
+    viewer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        startDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+        startScale = pdfScale;
+      }
+    }, { passive: true });
+    viewer.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && startDist > 0) {
+        const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+        const newScale = Math.max(0.75, Math.min(3, startScale * (dist / startDist)));
+        if (Math.abs(newScale - pdfScale) > 0.3) {
+          pdfScale = newScale;
+          document.querySelectorAll('#pdfZoomInfo').forEach(el => el.textContent = Math.round(pdfScale * 100) + '%');
+          renderAllPdfPages();
+        }
+      }
+    }, { passive: true });
     viewer.addEventListener('touchend', () => { startDist = 0; });
   });
 }
-async function openFileExternal(fileId) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: fileData.type || 'application/octet-stream' }); const fileName = fileData.name || 'document.pdf'; const file = new File([blob], fileName, { type: fileData.type || 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: fileName }); } catch(e) { if (e.name !== 'AbortError') alert('فشل المشاركة'); } } else { window.open(URL.createObjectURL(blob), '_blank'); } }
+
+async function openFileExternal(fileId) {
+  const fileData = await getData(fileId);
+  if (!fileData) return alert('الملف غير موجود');
+  const blob = new Blob([fileData.data], { type: fileData.type || 'application/octet-stream' });
+  const fileName = fileData.name || 'document.pdf';
+  const file = new File([blob], fileName, { type: fileData.type || 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: fileName }); }
+    catch(e) { if (e.name !== 'AbortError') alert('فشل المشاركة'); }
+  } else { window.open(URL.createObjectURL(blob), '_blank'); }
+}
+
 function openLink(url) { window.open(url, '_blank'); }
 async function openSummaryFile(fileId) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); window.open(URL.createObjectURL(blob), '_blank'); }
 async function downloadSummaryFile(fileId, fileName) { const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود'); const blob = new Blob([fileData.data], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); }
-function showAddFileToSource(sourceId) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">📎 إضافة ملف</h2><input id="addFileInput" type="file" accept=".pdf,.doc,.docx,.txt"><button class="btn full" onclick="saveFileToSource(${sourceId})">حفظ الملف</button>`; }
-async function saveFileToSource(sourceId) { const fileInput = document.getElementById('addFileInput'); if (fileInput.files.length === 0) return alert('اختر ملفاً'); const file = fileInput.files[0]; if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB'); const fileId = 'file_' + Date.now(); await setData(fileId, { data: file, type: file.type, name: file.name }); const src = db.sources.find(s => s.id === sourceId); src.files = src.files || []; src.files.push({ id: fileId, name: file.name }); await saveDB(); alert('✅ تم إضافة الملف'); openSource(sourceId); }
 
-// ==================== إضافة مصدر ====================
+function showAddFileToSource(sourceId) {
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">📎 إضافة ملف</h2>
+    <input id="addFileInput" type="file" accept=".pdf,.doc,.docx,.txt">
+    <button class="btn full" onclick="saveFileToSource(${sourceId})">حفظ الملف</button>`;
+}
+
+async function saveFileToSource(sourceId) {
+  const fileInput = document.getElementById('addFileInput');
+  if (fileInput.files.length === 0) return alert('اختر ملفاً');
+  const file = fileInput.files[0];
+  if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB');
+  const fileId = 'file_' + Date.now();
+  await setData(fileId, { data: file, type: file.type, name: file.name });
+  const src = db.sources.find(s => s.id === sourceId);
+  src.files = src.files || [];
+  src.files.push({ id: fileId, name: file.name });
+  await saveDB();
+  alert('✅ تم إضافة الملف');
+  openSource(sourceId);
+}
+
+// ============================================================
+// ==================== 16. إضافة مصدر ====================
+// ============================================================
+
 function normalizeTitle(t) { return t.trim().replace(/[٠-٩0-9]+/g, '').replace(/\s+/g, ' ').toLowerCase(); }
-function isSimilarTitle(a, b) { const na = normalizeTitle(a), nb = normalizeTitle(b); if (na === nb) return true; if (na.length > 3 && nb.length > 3 && (na.includes(nb) || nb.includes(na))) return true; return false; }
+function isSimilarTitle(a, b) {
+  const na = normalizeTitle(a), nb = normalizeTitle(b);
+  if (na === nb) return true;
+  if (na.length > 3 && nb.length > 3 && (na.includes(nb) || nb.includes(na))) return true;
+  return false;
+}
+
 async function addSource() {
-  const title = document.getElementById('newTitle').value.trim(); if (!title) return alert('اكتب عنواناً');
+  const title = document.getElementById('newTitle').value.trim();
+  if (!title) return alert('اكتب عنواناً');
   const domain = document.getElementById('newDomain').value;
-  const fileInput = document.getElementById('newFile'); const link = document.getElementById('newLink').value.trim();
-  let src = db.sources.find(s => s.domain === domain && isSimilarTitle(s.title, title)); let isNew = false;
-  if (src) { const merge = confirm(`يوجد مصدر مشابه: "${src.title}"\nهل تريد إضافة الملف/الرابط إليه؟`); if (!merge) { src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null }; db.sources.push(src); isNew = true; } }
-  else { src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null }; db.sources.push(src); isNew = true; }
-  if (fileInput.files.length > 0) { const file = fileInput.files[0]; if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB'); const fileId = 'file_' + Date.now(); await setData(fileId, { data: file, type: file.type, name: file.name }); src.files = src.files || []; src.files.push({ id: fileId, name: file.name }); }
+  const fileInput = document.getElementById('newFile');
+  const link = document.getElementById('newLink').value.trim();
+  
+  let src = db.sources.find(s => s.domain === domain && isSimilarTitle(s.title, title));
+  let isNew = false;
+  
+  if (src) {
+    const merge = confirm(`يوجد مصدر مشابه: "${src.title}"\nهل تريد إضافة الملف/الرابط إليه؟`);
+    if (!merge) {
+      src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null };
+      db.sources.push(src);
+      isNew = true;
+    }
+  } else {
+    src = { id: Date.now(), title, domain, type: document.getElementById('newType').value, status: 'studying', createdAt: new Date().toISOString(), files: [], link: null };
+    db.sources.push(src);
+    isNew = true;
+  }
+  
+  if (fileInput.files.length > 0) {
+    const file = fileInput.files[0];
+    if (file.size > 50 * 1024 * 1024) return alert('الملف أكبر من 50MB');
+    const fileId = 'file_' + Date.now();
+    await setData(fileId, { data: file, type: file.type, name: file.name });
+    src.files = src.files || [];
+    src.files.push({ id: fileId, name: file.name });
+  }
+  
   if (link) src.link = link;
-  await saveDB(); document.getElementById('newTitle').value = ''; document.getElementById('newLink').value = ''; fileInput.value = '';
+  await saveDB();
+  
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newLink').value = '';
+  fileInput.value = '';
   alert(isNew ? '✅ تم الحفظ' : '✅ تمت الإضافة إلى المصدر الموجود');
-  currentView = 'domains-main'; switchScreen('domains');
+  currentView = 'domains-main';
+  switchScreen('domains');
 }
 
-// ==================== الإعدادات ====================
+// ============================================================
+// ==================== 17. الإعدادات ====================
+// ============================================================
+
 function openSettings() {
-  const key = db.settings.geminiKey || ''; const model = db.settings.geminiModel || 'gemini-3.5-flash-lite';
-  document.getElementById('nowList').innerHTML = `<div class="card" style="cursor:default;"><h3>⚙️ الإعدادات</h3><label class="form-label">مفتاح Gemini API</label><input id="geminiKey" type="text" placeholder="AIza..." value="${key}"><label class="form-label" style="margin-top:8px;">اسم النموذج</label><select id="geminiModel"><option value="gemini-3.5-flash-lite" ${model==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite (الأخف)</option><option value="gemini-3.5-flash" ${model==='gemini-3.5-flash'?'selected':''}>gemini-3.5-flash</option><option value="gemini-2.0-flash-exp" ${model==='gemini-2.0-flash-exp'?'selected':''}>gemini-2.0-flash-exp</option><option value="gemini-flash-latest" ${model==='gemini-flash-latest'?'selected':''}>gemini-flash-latest</option></select><p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل على المفتاح من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p><button class="btn full" onclick="saveGeminiSettings()">حفظ</button><hr style="margin:16px 0; border:none; border-top:1px solid #e0e5ec;"><h3 style="font-size:15px; margin-bottom:8px;">💾 النسخ الاحتياطي</h3><button class="btn full" onclick="exportFullBackup()" style="margin-bottom:8px;">📦 نسخة شاملة (ZIP — بيانات + ملفات)</button><button class="btn full gray" onclick="exportData()" style="margin-bottom:8px;">⬇️ نسخة سريعة (JSON)</button><button class="btn full gray" onclick="document.getElementById('importFile').click()">⬆️ استيراد (ZIP أو JSON)</button><button class="btn full gray" onclick="openDomainManager()" style="margin-top:16px;">📚 إدارة المجالات</button></div>`;
+  const key = db.settings.geminiKey || '';
+  const model = db.settings.geminiModel || 'gemini-3.5-flash-lite';
+  document.getElementById('nowList').innerHTML = `
+    <div class="card" style="cursor:default;">
+      <h3>⚙️ الإعدادات</h3>
+      <label class="form-label">مفتاح Gemini API</label>
+      <input id="geminiKey" type="text" placeholder="AIza..." value="${key}">
+      <label class="form-label" style="margin-top:8px;">اسم النموذج</label>
+      <select id="geminiModel">
+        <option value="gemini-3.5-flash-lite" ${model==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite (الأخف)</option>
+        <option value="gemini-3.5-flash" ${model==='gemini-3.5-flash'?'selected':''}>gemini-3.5-flash</option>
+        <option value="gemini-2.0-flash-exp" ${model==='gemini-2.0-flash-exp'?'selected':''}>gemini-2.0-flash-exp</option>
+        <option value="gemini-flash-latest" ${model==='gemini-flash-latest'?'selected':''}>gemini-flash-latest</option>
+      </select>
+      <p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل على المفتاح من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
+      <button class="btn full" onclick="saveGeminiSettings()">حفظ</button>
+      <hr style="margin:16px 0; border:none; border-top:1px solid #e0e5ec;">
+      <h3 style="font-size:15px; margin-bottom:8px;">💾 النسخ الاحتياطي</h3>
+      <button class="btn full" onclick="exportFullBackup()" style="margin-bottom:8px;">📦 نسخة شاملة (ZIP — بيانات + ملفات)</button>
+      <button class="btn full gray" onclick="exportData()" style="margin-bottom:8px;">⬇️ نسخة سريعة (JSON)</button>
+      <button class="btn full gray" onclick="document.getElementById('importFile').click()">⬆️ استيراد (ZIP أو JSON)</button>
+      <button class="btn full gray" onclick="openDomainManager()" style="margin-top:16px;">📚 إدارة المجالات</button>
+    </div>`;
 }
-async function saveGeminiSettings() { db.settings.geminiKey = document.getElementById('geminiKey').value.trim(); db.settings.geminiModel = document.getElementById('geminiModel').value; await saveDB(); alert('✅ تم الحفظ'); showScreen('now'); }
 
-// ==================== Gemini ====================
+async function saveGeminiSettings() {
+  db.settings.geminiKey = document.getElementById('geminiKey').value.trim();
+  db.settings.geminiModel = document.getElementById('geminiModel').value;
+  await saveDB();
+  alert('✅ تم الحفظ');
+  showScreen('now');
+}
+
+// ============================================================
+// ==================== 18. Gemini ====================
+// ============================================================
+
 async function callGemini(prompt) {
-  const key = db.settings.geminiKey; if (!key) throw new Error('لم تُدخل مفتاح Gemini');
+  const key = db.settings.geminiKey;
+  if (!key) throw new Error('لم تُدخل مفتاح Gemini');
   const model = db.settings.geminiModel || 'gemini-3.5-flash-lite';
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key;
   const delays = [1000, 2000, 4000];
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
-      if (res.ok) { const json = await res.json(); return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة'; }
-      if ((res.status === 503 || res.status === 429) && attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; }
-      const errText = await res.text(); throw new Error('فشل (كود ' + res.status + '): ' + errText.substring(0, 150));
-    } catch (e) { if (attempt < delays.length) { await new Promise(r => setTimeout(r, delays[attempt])); continue; } throw e; }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json.candidates?.[0]?.content?.parts?.[0]?.text || 'لا نتيجة';
+      }
+      if ((res.status === 503 || res.status === 429) && attempt < delays.length) {
+        await new Promise(r => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      const errText = await res.text();
+      throw new Error('فشل (كود ' + res.status + '): ' + errText.substring(0, 150));
+    } catch (e) {
+      if (attempt < delays.length) {
+        await new Promise(r => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      throw e;
+    }
   }
 }
 
-// ==================== تلخيص رابط ====================
+// ============================================================
+// ==================== 19. تلخيص رابط ====================
+// ============================================================
+
 async function summarizeLink(link, sourceId) {
   if (!db.settings.geminiKey) return alert('أدخل مفتاح Gemini أولاً');
   if (!link) return alert('لا يوجد رابط');
   const isYoutube = /youtube\.com\/watch|youtu\.be\//i.test(link);
-  if (isYoutube) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص يوتيوب</h2><p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">جلب الترجمة آلياً غير موثوق. انسخ النص من Gemini المباشر والصقه هنا:</p><textarea id="videoTranscript" style="min-height:200px;" placeholder="الصق نص الترجمة هنا..."></textarea><button class="btn full" onclick="summarizeTranscript(${sourceId})">📝 تلخيص بـ Gemini</button><button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`; return; }
+  if (isYoutube) {
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص يوتيوب</h2>
+      <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">جلب الترجمة آلياً غير موثوق. انسخ النص من Gemini المباشر والصقه هنا:</p>
+      <textarea id="videoTranscript" style="min-height:200px;" placeholder="الصق نص الترجمة هنا..."></textarea>
+      <button class="btn full" onclick="summarizeTranscript(${sourceId})">📝 تلخيص بـ Gemini</button>
+      <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
+    return;
+  }
   document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2><div class="loading"><div class="spinner"></div>Gemini يحلل الرابط...</div>`;
   try {
     const prompt = `لخّص محتوى هذا الرابط تلخيصاً شاملاً ومنظماً بالعربية:\n${link}\n\nاتبع الهيكل (تمهيد، أفكار رئيسية، تعريفات، أمثلة، خلاصة).`;
     const result = await callGemini(prompt);
-    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2><textarea id="aiSummary" style="min-height:220px;">${result}</textarea><button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص</button><button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
-  } catch (e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`; }
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2>
+      <textarea id="aiSummary" style="min-height:220px;">${result}</textarea>
+      <button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص</button>
+      <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
+  } catch (e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 تلخيص رابط</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
 }
+
 async function summarizeTranscript(sourceId) {
-  const text = document.getElementById('videoTranscript').value.trim(); if (!text) return alert('الصق النص أولاً');
+  const text = document.getElementById('videoTranscript').value.trim();
+  if (!text) return alert('الصق النص أولاً');
   document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📝 تلخيص</h2><div class="loading"><div class="spinner"></div>Gemini يلخص النص...</div>`;
   try {
     const prompt = `لخّص النص التالي تلخيصاً شاملاً ومنظماً بالعربية:\n\n## 📌 العنوان\n### 1. تمهيد\n### 2. الأفكار الرئيسية\n### 3. التعريفات\n### 4. الأمثلة\n### 5. خلاصة\n\nالنص:\n${text.slice(0, 25000)}`;
     const summary = await callGemini(prompt);
-    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2><textarea id="aiSummary" style="min-height:220px;">${summary}</textarea><button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص</button><button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
-  } catch (e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📝 تلخيص</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`; }
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">🔗 التلخيص جاهز</h2>
+      <textarea id="aiSummary" style="min-height:220px;">${summary}</textarea>
+      <button class="btn full" onclick="saveAISummary(${sourceId})">💾 حفظ الملخص</button>
+      <button class="btn full gray" onclick="openSource(${sourceId})" style="margin-top:8px;">إلغاء</button>`;
+  } catch (e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📝 تلخيص</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
 }
 
-// ==================== استخراج PDF ====================
+// ============================================================
+// ==================== 20. استخراج PDF ====================
+// ============================================================
+
 async function extractPDFText(fileData, fromPage = 1, toPage = null) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const blob = new Blob([fileData.data], { type: fileData.type }); const arrayBuffer = await blob.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise; const totalPages = pdf.numPages; const end = toPage || totalPages;
-  let text = ''; for (let p = fromPage; p <= end; p++) { const page = await pdf.getPage(p); const content = await page.getTextContent(); text += content.items.map(i => i.str).join(' ') + '\n\n'; }
+  const blob = new Blob([fileData.data], { type: fileData.type });
+  const arrayBuffer = await blob.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const totalPages = pdf.numPages;
+  const end = toPage || totalPages;
+  let text = '';
+  for (let p = fromPage; p <= end; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    text += content.items.map(i => i.str).join(' ') + '\n\n';
+  }
   return { text, totalPages };
 }
+
 async function splitPdfFlow(fileId) {
-  const fileData = await getData(fileId); if (!fileData) return alert('الملف غير موجود');
+  const fileData = await getData(fileId);
+  if (!fileData) return alert('الملف غير موجود');
   if (!fileData.name || !fileData.name.toLowerCase().endsWith('.pdf')) return alert('فقط PDF');
   document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص</h2><div class="loading"><div class="spinner"></div>قراءة PDF...</div>`;
-  try { const { totalPages } = await extractPDFText(fileData, 1, 1); showSplitOptions(fileId, totalPages); }
-  catch(e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم PDF</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p></div>`; }
+  try {
+    const { totalPages } = await extractPDFText(fileData, 1, 1);
+    showSplitOptions(fileId, totalPages);
+  } catch(e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم PDF</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p></div>`;
+  }
 }
-function showSplitOptions(fileId, totalPages) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2><p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">عدد الصفحات: ${totalPages}</p><label class="form-label">من صفحة</label><input id="pdfFrom" type="number" value="1" min="1" max="${totalPages}"><label class="form-label">إلى صفحة</label><input id="pdfTo" type="number" value="${Math.min(10, totalPages)}" min="1" max="${totalPages}"><button class="btn full" onclick="summarizePdfPart('${fileId}', ${totalPages})">📝 استخراج وتلخيص</button>`; }
+
+function showSplitOptions(fileId, totalPages) {
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص PDF</h2>
+    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">عدد الصفحات: ${totalPages}</p>
+    <label class="form-label">من صفحة</label>
+    <input id="pdfFrom" type="number" value="1" min="1" max="${totalPages}">
+    <label class="form-label">إلى صفحة</label>
+    <input id="pdfTo" type="number" value="${Math.min(10, totalPages)}" min="1" max="${totalPages}">
+    <button class="btn full" onclick="summarizePdfPart('${fileId}', ${totalPages})">📝 استخراج وتلخيص</button>`;
+}
+
 async function summarizePdfPart(fileId, totalPages) {
-  const from = parseInt(document.getElementById('pdfFrom').value); const to = parseInt(document.getElementById('pdfTo').value);
+  const from = parseInt(document.getElementById('pdfFrom').value);
+  const to = parseInt(document.getElementById('pdfTo').value);
   const fileData = await getData(fileId);
   document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص</h2><div class="loading"><div class="spinner"></div>استخراج النص...</div>`;
   try {
@@ -821,26 +2225,43 @@ async function summarizePdfPart(fileId, totalPages) {
     document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص</h2><div class="loading"><div class="spinner"></div>Gemini يلخص...</div>`;
     const prompt = `لخّص النص التالي تلخيصاً شاملاً ومنظماً بالعربية. اتبع الهيكل:\n## 📌 العنوان\n### 1. تمهيد\n### 2. الأفكار الرئيسية\n### 3. التعريفات\n### 4. الأمثلة\n### 5. خلاصة (5-7 نقاط)\n\nالشروط: عربية فصحى، لا تختصر، استخدم # و ## للعناوين، - للنقاط، 800-2000 كلمة.\n\nالنص:\n${text.slice(0, 25000)}`;
     const summary = await callGemini(prompt);
-    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ التلخيص جاهز</h2><textarea id="aiSummary" style="min-height:220px;">${summary}</textarea><button class="btn full" onclick="saveAISummary(${currentSourceId})">💾 حفظ الملخص</button><button class="btn full gray" onclick="openSource(${currentSourceId})" style="margin-top:8px;">إلغاء</button>`;
-  } catch(e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${currentSourceId})" style="margin-top:12px;">→ رجوع</button></div>`; }
+    document.getElementById('domainsView').innerHTML = `
+      <h2 style="font-size:18px; margin-bottom:8px;">✂️ التلخيص جاهز</h2>
+      <textarea id="aiSummary" style="min-height:220px;">${summary}</textarea>
+      <button class="btn full" onclick="saveAISummary(${currentSourceId})">💾 حفظ الملخص</button>
+      <button class="btn full gray" onclick="openSource(${currentSourceId})" style="margin-top:8px;">إلغاء</button>`;
+  } catch(e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">✂️ تقسيم وتلخيص</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${currentSourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
 }
 
-// ==================== حفظ الملخص ====================
+// ============================================================
+// ==================== 21. حفظ الملخص ====================
+// ============================================================
+
 async function saveAISummary(sourceId) {
-  const text = document.getElementById('aiSummary').value.trim(); if (!text) return alert('لا يوجد ملخص');
+  const text = document.getElementById('aiSummary').value.trim();
+  if (!text) return alert('لا يوجد ملخص');
   const summaryId = Date.now();
   db.summaries.push({ id: summaryId, sourceId, content: text, createdAt: new Date().toISOString(), ai: true });
-  const fileId = 'summary_' + summaryId; const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const fileId = 'summary_' + summaryId;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
   await setData(fileId, { data: blob, type: 'text/plain', name: `ملخص-${summaryId}.txt` });
   db.summaries[db.summaries.length - 1].fileId = fileId;
-  await saveDB(); alert('✅ تم حفظ الملخص'); openSource(sourceId);
+  await saveDB();
+  alert('✅ تم حفظ الملخص');
+  openSource(sourceId);
 }
 
-// ==================== توليد بطاقات (مع توزيع على أيام) ====================
+// ============================================================
+// ==================== 22. توليد بطاقات ====================
+// ============================================================
+
 async function generateCardsFromSummary(summaryId) {
-  const summary = db.summaries.find(s => s.id === summaryId); if (!summary) return alert('الملخص غير موجود');
+  const summary = db.summaries.find(s => s.id === summaryId);
+  if (!summary) return alert('الملخص غير موجود');
   if (!confirm('توليد بطاقات من الملخص عبر Gemini؟')) return;
-  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🃏 توليد بطاقات</h2><div class="loading"><div class="spinner"></div>Gemini يولّد البطاقات...</div>`;
+  document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📇 توليد بطاقات</h2><div class="loading"><div class="spinner"></div>Gemini يولّد البطاقات...</div>`;
   const prompt = `حوّل الملخص التالي إلى بطاقات مراجعة (سؤال/جواب) بصيغة JSON فقط:\n{"cards":[{"question":"...","answer":"..."}]}\n\nالشروط: 10-25 بطاقة، مفاهيم أساسية، إجابات مختصرة، بالعربية.\n\nالملخص:\n${summary.content}`;
   try {
     const raw = await callGemini(prompt);
@@ -851,35 +2272,38 @@ async function generateCardsFromSummary(summaryId) {
     
     // نافذة اختيار التوزيع
     document.getElementById('domainsView').innerHTML = `<div class="card" style="cursor:default;">
-      <h3>🃏 تم توليد ${cards.length} بطاقة</h3>
+      <h3>📇 تم توليد ${cards.length} بطاقة</h3>
       <p style="font-size:13px; color:#5a6a7e; margin:12px 0;">كيف تريد توزيعها؟</p>
-      <button class="btn full" onclick="saveGeneratedCards(${JSON.stringify(cards).replace(/"/g, '&quot;')}, 'spread_7')">📅 توزيع على 7 أيام (بطاقتان يومياً)</button>
+      <button class="btn full" onclick="saveGeneratedCards(${JSON.stringify(cards).replace(/"/g, '&quot;')}, 'spread_7')">📅 توزيع على 7 أيام</button>
       <button class="btn full" onclick="saveGeneratedCards(${JSON.stringify(cards).replace(/"/g, '&quot;')}, 'spread_14')">📅 توزيع على 14 يوم</button>
       <button class="btn full" onclick="saveGeneratedCards(${JSON.stringify(cards).replace(/"/g, '&quot;')}, 'spread_30')">📅 توزيع على 30 يوم</button>
       <button class="btn full gray" onclick="saveGeneratedCards(${JSON.stringify(cards).replace(/"/g, '&quot;')}, 'all_today')">📅 كلها اليوم</button>
     </div>`;
-  } catch (e) { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">🃏 توليد بطاقات</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${summary.sourceId})" style="margin-top:12px;">→ رجوع</button></div>`; }
+  } catch (e) {
+    document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📇 توليد بطاقات</h2><div class="empty"><div class="big">❌</div><p>${e.message}</p><button class="btn small gray" onclick="openSource(${summary.sourceId})" style="margin-top:12px;">→ رجوع</button></div>`;
+  }
 }
 
 async function saveGeneratedCards(cards, distribution) {
   const today = new Date();
-  let cardsPerDay = cards.length;
   let days = 1;
-  if (distribution === 'spread_7') { days = 7; }
-  else if (distribution === 'spread_14') { days = 14; }
-  else if (distribution === 'spread_30') { days = 30; }
-  cardsPerDay = Math.ceil(cards.length / days);
+  if (distribution === 'spread_7') days = 7;
+  else if (distribution === 'spread_14') days = 14;
+  else if (distribution === 'spread_30') days = 30;
+  const cardsPerDay = Math.ceil(cards.length / days);
   
   let added = 0;
   cards.forEach((c, idx) => {
-    const q = c.question || c.q; const a = c.answer || c.a;
+    const q = c.question || c.q;
+    const a = c.answer || c.a;
     if (q && a) {
       const dueDate = new Date(today);
       dueDate.setDate(dueDate.getDate() + Math.floor(idx / cardsPerDay));
       db.cards.push({
         id: Date.now() + Math.random(),
         sourceId: currentSourceId,
-        question: q.trim(), answer: a.trim(),
+        question: q.trim(),
+        answer: a.trim(),
         box: 1,
         nextReview: dueDate.toISOString().split('T')[0]
       });
@@ -891,15 +2315,54 @@ async function saveGeneratedCards(cards, distribution) {
   openSource(currentSourceId);
 }
 
-// ==================== PDF منسق ====================
-function formatSummaryText(text) { return text.split('\n').map(line => { const t = line.trim(); if (!t) return '<div style="height:10px;"></div>'; if (t.startsWith('### ')) return `<h3 style="color:#0d7a5f; margin:14px 0 6px; font-size:16px;">${t.replace(/^###\s*/, '')}</h3>`; if (t.startsWith('## ')) return `<h2 style="color:#0d7a5f; margin:18px 0 8px; font-size:18px;">${t.replace(/^##\s*/, '')}</h2>`; if (t.startsWith('# ')) return `<h1 style="color:#0d7a5f; margin:20px 0 10px; font-size:20px;">${t.replace(/^#\s*/, '')}</h1>`; if (/^[\-\*•]\s/.test(t)) return `<div style="padding-right:20px; margin-bottom:4px;">• ${t.replace(/^[\-\*•]\s/, '')}</div>`; if (/^\d+[\.\)]\s/.test(t)) return `<div style="padding-right:20px; margin-bottom:4px;">${t}</div>`; return `<p style="margin-bottom:8px;">${t}</p>`; }).join(''); }
-function previewSummaryPDF(summaryId) {
-  const summary = db.summaries.find(s => s.id === summaryId); if (!summary) return alert('الملخص غير موجود');
-  const src = db.sources.find(s => s.id === summary.sourceId); const formatted = formatSummaryText(summary.content);
-  document.getElementById('domainsView').innerHTML = `<div style="display:flex; gap:8px; margin-bottom:12px;"><button class="btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button><button class="btn gray" onclick="openSource(${summary.sourceId})">→ رجوع</button></div><div id="printableSummary" style="background:white; padding:24px; border-radius:12px; line-height:1.9; font-size:15px; color:#1a2332;"><div style="text-align:center; border-bottom:2px solid #14a37f; padding-bottom:12px; margin-bottom:20px;"><h1 style="font-size:22px; color:#0d7a5f; margin-bottom:4px;">${src ? src.title : 'ملخص'}</h1><p style="font-size:12px; color:#5a6a7e;">${src ? src.domain + ' — ' + src.type : ''} | ${new Date(summary.createdAt).toLocaleDateString('ar-EG')}</p></div>${formatted}</div><style>@media print { body * { visibility: hidden; } #printableSummary, #printableSummary * { visibility: visible; } #printableSummary { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; } .btn, nav, header { display: none !important; } }</style>`;
+// ============================================================
+// ==================== 23. PDF منسق + طباعة ====================
+// ============================================================
+
+function formatSummaryText(text) {
+  return text.split('\n').map(line => {
+    const t = line.trim();
+    if (!t) return '<div style="height:10px;"></div>';
+    if (t.startsWith('### ')) return `<h3 style="color:#0d7a5f; margin:14px 0 6px; font-size:16px;">${t.replace(/^###\s*/, '')}</h3>`;
+    if (t.startsWith('## ')) return `<h2 style="color:#0d7a5f; margin:18px 0 8px; font-size:18px;">${t.replace(/^##\s*/, '')}</h2>`;
+    if (t.startsWith('# ')) return `<h1 style="color:#0d7a5f; margin:20px 0 10px; font-size:20px;">${t.replace(/^#\s*/, '')}</h1>`;
+    if (/^[\-\*•]\s/.test(t)) return `<div style="padding-right:20px; margin-bottom:4px;">• ${t.replace(/^[\-\*•]\s/, '')}</div>`;
+    if (/^\d+[\.\)]\s/.test(t)) return `<div style="padding-right:20px; margin-bottom:4px;">${t}</div>`;
+    return `<p style="margin-bottom:8px;">${t}</p>`;
+  }).join('');
 }
 
-// ==================== الإحصائيات (مُصلحة) ====================
+function previewSummaryPDF(summaryId) {
+  const summary = db.summaries.find(s => s.id === summaryId);
+  if (!summary) return alert('الملخص غير موجود');
+  const src = db.sources.find(s => s.id === summary.sourceId);
+  const formatted = formatSummaryText(summary.content);
+  document.getElementById('domainsView').innerHTML = `
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button class="btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+      <button class="btn gray" onclick="openSource(${summary.sourceId})">→ رجوع</button>
+    </div>
+    <div id="printableSummary" style="background:white; padding:24px; border-radius:12px; line-height:1.9; font-size:15px; color:#1a2332;">
+      <div style="text-align:center; border-bottom:2px solid #14a37f; padding-bottom:12px; margin-bottom:20px;">
+        <h1 style="font-size:22px; color:#0d7a5f; margin-bottom:4px;">${src ? src.title : 'ملخص'}</h1>
+        <p style="font-size:12px; color:#5a6a7e;">${src ? src.domain + ' — ' + src.type : ''} | ${new Date(summary.createdAt).toLocaleDateString('ar-EG')}</p>
+      </div>
+      ${formatted}
+    </div>
+    <style>
+      @media print {
+        body * { visibility: hidden; }
+        #printableSummary, #printableSummary * { visibility: visible; }
+        #printableSummary { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
+        .btn, nav, header { display: none !important; }
+      }
+    </style>`;
+}
+
+// ============================================================
+// ==================== 24. الإحصائيات ====================
+// ============================================================
+
 function renderStats() {
   const view = document.getElementById('statsView');
   const today = getToday();
@@ -908,13 +2371,11 @@ function renderStats() {
   const totalCards = db.cards.length;
   const masteredCards = db.cards.filter(c => c.box >= 4).length;
   const dueCards = db.cards.filter(c => !c.nextReview || c.nextReview <= today).length;
-  const reviewedTodayCards = db.cards.filter(c => c.lastReviewed === today).length;
   
   // القرآن
   const totalQuran = db.quran.length;
   const masteredQuran = db.quran.filter(q => q.box >= 4).length;
   const dueQuran = db.quran.filter(q => !q.nextReview || q.nextReview <= today).length;
-  const reviewedTodayQuran = db.quran.filter(q => q.lastReviewed === today).length;
   
   // المهام
   const totalTasks = db.tasks.length;
@@ -922,29 +2383,43 @@ function renderStats() {
   
   let html = `<h2 style="font-size:18px; margin-bottom:12px;">📊 إحصائياتي</h2>`;
   
-  html += `<div class="card" style="cursor:default;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>🔥 السلسلة الحالية</b><span style="color:#ff6b35; font-weight:bold;">${db.streaks.current || 0} يوم</span></div><p style="font-size:12px; color:#5a6a7e;">أطول سلسلة: ${db.streaks.longest || 0} يوم</p></div>`;
+  // السلسلة
+  html += `<div class="card" style="cursor:default;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+      <b>🔥 السلسلة الحالية</b>
+      <span style="color:#ff6b35; font-weight:bold;">${db.streaks.current || 0} يوم</span>
+    </div>
+    <p style="font-size:12px; color:#5a6a7e;">أطول سلسلة: ${db.streaks.longest || 0} يوم</p>
+  </div>`;
   
   // البطاقات
   html += `<div class="card" style="cursor:default;">
-    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>🃏 البطاقات</b><span style="color:#14a37f; font-weight:bold;">${totalCards === 0 ? 0 : Math.round(masteredCards/totalCards*100)}%</span></div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+      <b>📇 البطاقات</b>
+      <span style="color:#14a37f; font-weight:bold;">${totalCards === 0 ? 0 : Math.round(masteredCards/totalCards*100)}%</span>
+    </div>
     <div class="progress-bar"><div class="progress-fill" style="width:${totalCards === 0 ? 0 : Math.round(masteredCards/totalCards*100)}%"></div></div>
     <p style="font-size:12px; color:#5a6a7e; margin-top:8px;">✅ ${masteredCards} متقنة من ${totalCards}</p>
     <p style="font-size:12px; color:#e53935;">🔴 ${dueCards} مستحقة للمراجعة</p>
-    <p style="font-size:12px; color:#1e88e5;">📅 ${reviewedTodayCards} روجعت اليوم</p>
   </div>`;
   
   // القرآن
   html += `<div class="card" style="cursor:default;">
-    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>🕌 القرآن</b><span style="color:#14a37f; font-weight:bold;">${totalQuran === 0 ? 0 : Math.round(masteredQuran/totalQuran*100)}%</span></div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+      <b>🕌 القرآن</b>
+      <span style="color:#14a37f; font-weight:bold;">${totalQuran === 0 ? 0 : Math.round(masteredQuran/totalQuran*100)}%</span>
+    </div>
     <div class="progress-bar"><div class="progress-fill" style="width:${totalQuran === 0 ? 0 : Math.round(masteredQuran/totalQuran*100)}%"></div></div>
     <p style="font-size:12px; color:#5a6a7e; margin-top:8px;">✅ ${masteredQuran} نطاق متقن من ${totalQuran}</p>
     <p style="font-size:12px; color:#e53935;">🔴 ${dueQuran} مستحق للمراجعة</p>
-    <p style="font-size:12px; color:#1e88e5;">📅 ${reviewedTodayQuran} روجع اليوم</p>
   </div>`;
   
   // المهام
   html += `<div class="card" style="cursor:default;">
-    <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>📋 المهام</b><span style="color:#14a37f; font-weight:bold;">${totalTasks === 0 ? 0 : Math.round(doneTasks/totalTasks*100)}%</span></div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+      <b>📋 المهام</b>
+      <span style="color:#14a37f; font-weight:bold;">${totalTasks === 0 ? 0 : Math.round(doneTasks/totalTasks*100)}%</span>
+    </div>
     <div class="progress-bar"><div class="progress-fill" style="width:${totalTasks === 0 ? 0 : Math.round(doneTasks/totalTasks*100)}%"></div></div>
     <p style="font-size:12px; color:#5a6a7e; margin-top:8px;">✅ ${doneTasks} منجزة من ${totalTasks}</p>
   </div>`;
@@ -952,32 +2427,164 @@ function renderStats() {
   view.innerHTML = html;
 }
 
-// ==================== ملخص/بطاقات يدوية ====================
-function showAddSummary() { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">📝 إضافة ملخص</h2><textarea id="summaryText" placeholder="اكتب أو الصق الملخص..."></textarea><button class="btn full" onclick="saveManualSummary()">حفظ</button>`; }
-async function saveManualSummary() { const text = document.getElementById('summaryText').value.trim(); if (!text) return alert('اكتب الملخص'); const summaryId = Date.now(); db.summaries.push({ id: summaryId, sourceId: currentSourceId, content: text, createdAt: new Date().toISOString() }); const fileId = 'summary_' + summaryId; const blob = new Blob([text], { type: 'text/plain;charset=utf-8' }); await setData(fileId, { data: blob, type: 'text/plain', name: `ملخص-${summaryId}.txt` }); db.summaries[db.summaries.length - 1].fileId = fileId; await saveDB(); openSource(currentSourceId); }
-function showAddCard() { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:12px;">🃏 إضافة بطاقة</h2><input id="cardQ" type="text" placeholder="السؤال..."><textarea id="cardA" placeholder="الجواب..."></textarea><button class="btn full" onclick="saveCard()">حفظ</button>`; }
-async function saveCard() { const q = document.getElementById('cardQ').value.trim(), a = document.getElementById('cardA').value.trim(); if (!q || !a) return alert('أكمل الحقول'); db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: getToday() }); await saveDB(); openSource(currentSourceId); }
-function showBulkAdd() { document.getElementById('domainsView').innerHTML = `<h2 style="font-size:18px; margin-bottom:8px;">📋 إضافة بطاقات دفعة</h2><p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">الصق النص (س: ... / ج: ...) أو JSON</p><textarea id="bulkText" style="min-height:200px;"></textarea><button class="btn full" onclick="saveBulkCards()">استخراج</button>`; }
-async function saveBulkCards() {
-  const text = document.getElementById('bulkText').value.trim(); if (!text) return alert('الصق النص'); let added = 0; const today = getToday();
-  try { const parsed = JSON.parse(text); const list = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.cards || []); list.forEach(item => { const q = item.question || item.q, a = item.answer || item.a; if (q && a) { db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today }); added++; } }); if (added > 0) { await saveDB(); alert(`✅ ${added} بطاقة`); openSource(currentSourceId); return; } } catch(e) {}
-  const blocks = text.split(/\n\s*\n/); blocks.forEach(block => { const qMatch = block.match(/س\s*[:：]\s*(.+?)(?=\n\s*ج\s*[:：]|$)/s); const aMatch = block.match(/ج\s*[:：]\s*(.+)/s); if (qMatch && aMatch) { const q = qMatch[1].trim(), a = aMatch[1].trim(); if (q && a) { db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today }); added++; } } });
-  if (added === 0) return alert('لم يتم العثور على بطاقات'); await saveDB(); alert(`✅ ${added} بطاقة`); openSource(currentSourceId);
+// ============================================================
+// ==================== 25. ملخص/بطاقات يدوية ====================
+// ============================================================
+
+function showAddSummary() {
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:12px;">📝 إضافة ملخص</h2>
+    <textarea id="summaryText" placeholder="اكتب أو الصق الملخص..."></textarea>
+    <button class="btn full" onclick="saveManualSummary()">حفظ</button>`;
 }
 
-// ==================== الحذف ====================
-async function deleteCard(cardId) { const c = db.cards.find(x => x.id === cardId); if (!c) return; if (!confirm('حذف البطاقة؟')) return; db.cards = db.cards.filter(x => x.id !== cardId); await saveDB(); renderDomains(); }
-async function deleteSummary(summaryId) { const s = db.summaries.find(x => x.id === summaryId); if (!s) return; if (!confirm('حذف الملخص؟')) return; if (s.fileId) await deleteData(s.fileId); db.summaries = db.summaries.filter(x => x.id !== summaryId); await saveDB(); openSource(currentSourceId); }
-async function deleteAllCardsOfSource(sourceId) { if (!confirm('حذف كل بطاقات المصدر؟')) return; db.cards = db.cards.filter(c => c.sourceId !== sourceId); await saveDB(); openSource(sourceId); }
+async function saveManualSummary() {
+  const text = document.getElementById('summaryText').value.trim();
+  if (!text) return alert('اكتب الملخص');
+  const summaryId = Date.now();
+  db.summaries.push({ id: summaryId, sourceId: currentSourceId, content: text, createdAt: new Date().toISOString() });
+  const fileId = 'summary_' + summaryId;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  await setData(fileId, { data: blob, type: 'text/plain', name: `ملخص-${summaryId}.txt` });
+  db.summaries[db.summaries.length - 1].fileId = fileId;
+  await saveDB();
+  openSource(currentSourceId);
+}
+
+function showAddCard() {
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:12px;">📇 إضافة بطاقة</h2>
+    <input id="cardQ" type="text" placeholder="السؤال...">
+    <textarea id="cardA" placeholder="الجواب..."></textarea>
+    <button class="btn full" onclick="saveCard()">حفظ</button>`;
+}
+
+async function saveCard() {
+  const q = document.getElementById('cardQ').value.trim();
+  const a = document.getElementById('cardA').value.trim();
+  if (!q || !a) return alert('أكمل الحقول');
+  db.cards.push({ id: Date.now(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: getToday() });
+  await saveDB();
+  openSource(currentSourceId);
+}
+
+function showBulkAdd() {
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:8px;">📋 إضافة بطاقات دفعة</h2>
+    <p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">الصق النص (س: ... / ج: ...) أو JSON</p>
+    <textarea id="bulkText" style="min-height:200px;"></textarea>
+    <button class="btn full" onclick="saveBulkCards()">استخراج</button>`;
+}
+
+async function saveBulkCards() {
+  const text = document.getElementById('bulkText').value.trim();
+  if (!text) return alert('الصق النص');
+  let added = 0;
+  const today = getToday();
+  try {
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.cards || []);
+    list.forEach(item => {
+      const q = item.question || item.q, a = item.answer || item.a;
+      if (q && a) {
+        db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
+        added++;
+      }
+    });
+    if (added > 0) { await saveDB(); alert(`✅ ${added} بطاقة`); openSource(currentSourceId); return; }
+  } catch(e) {}
+  const blocks = text.split(/\n\s*\n/);
+  blocks.forEach(block => {
+    const qMatch = block.match(/س\s*[:：]\s*(.+?)(?=\n\s*ج\s*[:：]|$)/s);
+    const aMatch = block.match(/ج\s*[:：]\s*(.+)/s);
+    if (qMatch && aMatch) {
+      const q = qMatch[1].trim(), a = aMatch[1].trim();
+      if (q && a) {
+        db.cards.push({ id: Date.now()+Math.random(), sourceId: currentSourceId, question: q, answer: a, box: 1, nextReview: today });
+        added++;
+      }
+    }
+  });
+  if (added === 0) return alert('لم يتم العثور على بطاقات');
+  await saveDB();
+  alert(`✅ ${added} بطاقة`);
+  openSource(currentSourceId);
+}
+
+// ============================================================
+// ==================== 26. تعديل/حذف البطاقات ====================
+// ============================================================
+
+/** تعديل بطاقة */
+function editCard(cardId) {
+  const c = db.cards.find(x => x.id === cardId);
+  if (!c) return;
+  document.getElementById('domainsView').innerHTML = `
+    <h2 style="font-size:18px; margin-bottom:12px;">✏️ تعديل البطاقة</h2>
+    <label class="form-label">السؤال</label>
+    <input id="editCardQ" type="text" value="${c.question.replace(/"/g, '&quot;')}">
+    <label class="form-label">الجواب</label>
+    <textarea id="editCardA">${c.answer}</textarea>
+    <button class="btn full" onclick="saveEditCard(${cardId})">حفظ التعديلات</button>
+    <button class="btn full gray" onclick="openSource(${currentSourceId})" style="margin-top:8px;">إلغاء</button>`;
+}
+
+async function saveEditCard(cardId) {
+  const c = db.cards.find(x => x.id === cardId);
+  if (!c) return;
+  const q = document.getElementById('editCardQ').value.trim();
+  const a = document.getElementById('editCardA').value.trim();
+  if (!q || !a) return alert('أكمل الحقول');
+  c.question = q;
+  c.answer = a;
+  await saveDB();
+  alert('✅ تم التعديل');
+  openSource(currentSourceId);
+}
+
+async function deleteCard(cardId) {
+  if (!confirm('حذف البطاقة؟')) return;
+  db.cards = db.cards.filter(x => x.id !== cardId);
+  await saveDB();
+  renderSourceDetail();
+}
+
+async function deleteSummary(summaryId) {
+  const s = db.summaries.find(x => x.id === summaryId);
+  if (!s) return;
+  if (!confirm('حذف الملخص؟')) return;
+  if (s.fileId) await deleteData(s.fileId);
+  db.summaries = db.summaries.filter(x => x.id !== summaryId);
+  await saveDB();
+  openSource(currentSourceId);
+}
+
+async function deleteAllCardsOfSource(sourceId) {
+  if (!confirm('حذف كل بطاقات المصدر؟')) return;
+  db.cards = db.cards.filter(c => c.sourceId !== sourceId);
+  await saveDB();
+  openSource(sourceId);
+}
+
 async function deleteSource(id) {
   if (!confirm('حذف المصدر مع كل ما فيه؟')) return;
-  const src = db.sources.find(s => s.id === id); if (src && src.files) for (const f of src.files) await deleteData(f.id);
-  const sums = db.summaries.filter(s => s.sourceId === id); for (const s of sums) if (s.fileId) await deleteData(s.fileId);
-  db.sources = db.sources.filter(s => s.id !== id); db.summaries = db.summaries.filter(s => s.sourceId !== id); db.cards = db.cards.filter(c => c.sourceId !== id); db.tasks = db.tasks.filter(t => t.sourceId !== id);
-  await saveDB(); currentView = 'domain-detail'; renderDomains();
+  const src = db.sources.find(s => s.id === id);
+  if (src && src.files) for (const f of src.files) await deleteData(f.id);
+  const sums = db.summaries.filter(s => s.sourceId === id);
+  for (const s of sums) if (s.fileId) await deleteData(s.fileId);
+  db.sources = db.sources.filter(s => s.id !== id);
+  db.summaries = db.summaries.filter(s => s.sourceId !== id);
+  db.cards = db.cards.filter(c => c.sourceId !== id);
+  db.tasks = db.tasks.filter(t => t.sourceId !== id);
+  await saveDB();
+  currentView = 'domain-detail';
+  renderDomains();
 }
 
-// ==================== ZIP الشامل (JSZip) ====================
+// ============================================================
+// ==================== 27. ZIP الشامل ====================
+// ============================================================
+
 async function exportFullBackup() {
   if (typeof JSZip === 'undefined') return alert('JSZip غير محمّل — تحقق من الإنترنت');
   if (!confirm('سيتم إنشاء ملف ZIP يحتوي:\n- كل البيانات (JSON)\n- كل ملفات PDF\n- كل الملخصات\n\nقد يستغرق الأمر دقيقة... متابعة؟')) return;
@@ -986,13 +2593,10 @@ async function exportFullBackup() {
   
   try {
     const zip = new JSZip();
-    // 1. أضف البيانات النصية
     zip.file('data.json', JSON.stringify(db, null, 2));
     
-    // 2. أضف كل الملفات (PDF + ملخصات)
     const filesFolder = zip.folder('files');
     let fileCount = 0;
-    let totalSize = 0;
     
     // ملفات المصادر
     for (const src of db.sources) {
@@ -1000,29 +2604,24 @@ async function exportFullBackup() {
         for (const f of src.files) {
           const fileData = await getData(f.id);
           if (fileData && fileData.data) {
-            const blob = fileData.data;
-            filesFolder.file(f.id + '_' + (fileData.name || 'file'), blob);
+            filesFolder.file(f.id + '_' + (fileData.name || 'file'), fileData.data);
             fileCount++;
-            totalSize += blob.size || 0;
           }
         }
       }
     }
     
-    // ملفات الملخصات (.txt)
+    // ملفات الملخصات
     for (const s of db.summaries) {
       if (s.fileId) {
         const fileData = await getData(s.fileId);
         if (fileData && fileData.data) {
-          const blob = fileData.data;
-          filesFolder.file(s.fileId + '.txt', blob);
+          filesFolder.file(s.fileId + '.txt', fileData.data);
           fileCount++;
-          totalSize += blob.size || 0;
         }
       }
     }
     
-    // 3. أنشئ ZIP
     const content = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
     const zipSize = Math.round(content.size / 1024 / 1024 * 100) / 100;
     
@@ -1057,10 +2656,12 @@ async function importFullBackup(file) {
     
     await createAutoBackup();
     db = data;
-    if (!db.settings) db.settings = {}; if (!db.tasks) db.tasks = []; if (!db.quran) db.quran = [];
-    if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null }; if (!db.dailyDone) db.dailyDone = {};
+    if (!db.settings) db.settings = {};
+    if (!db.tasks) db.tasks = [];
+    if (!db.quran) db.quran = [];
+    if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null };
+    if (!db.dailyDone) db.dailyDone = {};
     
-    // استعادة الملفات
     const filesFolder = zip.folder('files');
     let restoredCount = 0;
     if (filesFolder) {
@@ -1070,7 +2671,6 @@ async function importFullBackup(file) {
         if (entry.dir) continue;
         const name = path.replace('files/', '');
         const blob = await entry.async('blob');
-        // اسم الملف يحتوي على id_name
         const parts = name.split('_');
         const fileId = parts[0] + (name.endsWith('.txt') ? '.txt' : '');
         const originalName = parts.slice(1).join('_');
@@ -1089,21 +2689,26 @@ async function importFullBackup(file) {
   }
 }
 
-// ==================== التصدير/الاستيراد التقليدي (JSON) ====================
+// ============================================================
+// ==================== 28. JSON التقليدي ====================
+// ============================================================
+
 function exportData() {
   const blob = new Blob([JSON.stringify(db, null, 2)], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json'; a.click();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
   URL.revokeObjectURL(a.href);
   createAutoBackup().then(() => alert('✅ تم تنزيل النسخة الاحتياطية'));
 }
 
 async function handleImport(event) {
-  const file = event.target.files[0]; if (!file) return;
+  const file = event.target.files[0];
+  if (!file) return;
   if (file.name.toLowerCase().endsWith('.zip')) {
     await importFullBackup(file);
   } else {
-    // JSON عادي
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
@@ -1112,10 +2717,16 @@ async function handleImport(event) {
         if (!confirm('سيتم استبدال البيانات الحالية بالكامل. متابعة؟')) return;
         await createAutoBackup();
         db = data;
-        if (!db.settings) db.settings = {}; if (!db.tasks) db.tasks = []; if (!db.quran) db.quran = [];
-        if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null }; if (!db.dailyDone) db.dailyDone = {};
+        if (!db.settings) db.settings = {};
+        if (!db.tasks) db.tasks = [];
+        if (!db.quran) db.quran = [];
+        if (!db.streaks) db.streaks = { current: 0, longest: 0, lastDate: null };
+        if (!db.dailyDone) db.dailyDone = {};
         await saveDB();
-        alert('✅ تم الاستيراد'); currentView = 'domains-main'; renderNow(); renderDomains();
+        alert('✅ تم الاستيراد');
+        currentView = 'domains-main';
+        renderNow();
+        renderDomains();
       } catch(err) { alert('❌ خطأ: ' + err.message); }
     };
     reader.readAsText(file);
@@ -1123,8 +2734,12 @@ async function handleImport(event) {
   event.target.value = '';
 }
 
-// ==================== Service Worker ====================
+// ============================================================
+// ==================== 29. Service Worker ====================
+// ============================================================
+
 let swRegistration = null, newWorker = null;
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('service-worker.js').then(reg => {
     swRegistration = reg;
@@ -1133,21 +2748,43 @@ if ('serviceWorker' in navigator) {
       const installingWorker = reg.installing;
       if (!installingWorker) return;
       installingWorker.addEventListener('statechange', () => {
-        if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) { newWorker = installingWorker; showUpdateBanner(); }
+        if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          newWorker = installingWorker;
+          showUpdateBanner();
+        }
       });
     });
   }).catch(console.log);
+  
   let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
 }
-function showUpdateBanner() { const b = document.getElementById('updateBanner'); if (b) b.style.display = 'block'; }
-function applyUpdate() { if (newWorker) newWorker.postMessage('SKIP_WAITING'); else window.location.reload(); }
 
-// ==================== البدء ====================
+function showUpdateBanner() {
+  const b = document.getElementById('updateBanner');
+  if (b) b.style.display = 'block';
+}
+
+function applyUpdate() {
+  if (newWorker) newWorker.postMessage('SKIP_WAITING');
+  else window.location.reload();
+}
+
+// ============================================================
+// ==================== 30. البدء ====================
+// ============================================================
+
 (async () => {
   await loadDB();
   await requestPersistentStorage();
-  if (db.settings.darkMode) { document.body.classList.add('dark'); document.getElementById('darkModeBtn').textContent = '☀️'; }
+  if (db.settings.darkMode) {
+    document.body.classList.add('dark');
+    document.getElementById('darkModeBtn').textContent = '☀️';
+  }
   history.replaceState({ screen: 'now', view: 'domains-main' }, '', '');
   renderNow();
 })();
