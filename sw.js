@@ -1,7 +1,7 @@
 // ==================== Service Worker v4.2 ====================
-const CACHE_VERSION = 'rafiq-v24';
-const CACHE_ASSETS = 'rafiq-assets-v24';
-const CACHE_CDN = 'rafiq-cdn-v24';
+const CACHE_VERSION = 'rafiq-v25';
+const CACHE_ASSETS = 'rafiq-assets-v25';
+const CACHE_CDN = 'rafiq-cdn-v25';
 
 const CORE_ASSETS = [
   './',
