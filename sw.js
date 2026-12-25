@@ -1,42 +1,29 @@
-// ==================== Service Worker v4.0 ====================
-const CACHE_VERSION = 'rafiq-v18';
-const CACHE_ASSETS = 'rafiq-assets-v18';
-const CACHE_CDN = 'rafiq-cdn-v18';
+// ==================== Service Worker v4.2 ====================
+const CACHE_VERSION = 'rafiq-v24';
+const CACHE_ASSETS = 'rafiq-assets-v24';
+const CACHE_CDN = 'rafiq-cdn-v24';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.png',
-  './css/style.css',
-  './js/app.js',
-  './js/database.js',
-  './js/utils.js',
-  './js/navigation.js',
-  './js/tasks.js',
-  './js/quran.js',
-  './js/sources.js',
-  './js/cards.js',
-  './js/ai.js',
-  './js/search.js',
-  './js/stats.js',
-  './js/backup.js'
+  './icon.png'
 ];
 
 const CDN_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 ];
 
 // ==================== Install ====================
 self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(CACHE_ASSETS).then(cache => cache.addAll(CORE_ASSETS)),
+      caches.open(CACHE_ASSETS).then(cache => cache.addAll(CORE_ASSETS).catch(() => {})),
       caches.open(CACHE_CDN).then(cache => cache.addAll(CDN_ASSETS).catch(() => {}))
     ])
   );
-  self.skipWaiting();
 });
 
 // ==================== Activate ====================
@@ -57,10 +44,10 @@ self.addEventListener('fetch', (event) => {
   // لا تخزّن طلبات Gemini API
   if (url.hostname === 'generativelanguage.googleapis.com') return;
 
-  // لا تخزّن طلبات alquran.cloud أو everyayah.com (ديناميكية)
+  // لا تخزّن طلبات alquran.cloud أو everyayah.com
   if (url.hostname === 'api.alquran.cloud' || url.hostname === 'everyayah.com') return;
 
-  // assets من CDN (pdf.js)
+  // assets من CDN (pdf.js, jszip) — cache-first
   if (url.hostname === 'cdnjs.cloudflare.com') {
     event.respondWith(
       caches.open(CACHE_CDN).then(cache => cache.match(event.request).then(cached => {
@@ -70,6 +57,20 @@ self.addEventListener('fetch', (event) => {
           return response;
         });
       }))
+    );
+    return;
+  }
+
+  // HTML: network-first (للتحديثات)
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_ASSETS).then(cache => cache.put(event.request, clone));
+        }
+        return response;
+      }).catch(() => caches.match('./index.html'))
     );
     return;
   }
@@ -84,12 +85,14 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_ASSETS).then(cache => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => caches.match('./index.html'));
+      });
     })
   );
 });
 
 // ==================== رسائل من التطبيق ====================
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
