@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0d7a5f">
 <title>رفيق — مركز القيادة الشخصي</title>
 <link rel="manifest" href="manifest.json">
@@ -22,12 +22,13 @@
   body.dark .btn.gray { background: #2e3d4f; color: #e5e9f0; }
   body.dark .empty { color: #7a8a9e; }
   
-  /* ==================== الهيدر ==================== */
-  header { background: linear-gradient(135deg, #0d7a5f, #14a37f); color: white; padding: 16px; text-align: center; position: relative; }
-  header h1 { font-size: 20px; margin-bottom: 4px; }
-  header p { font-size: 13px; opacity: 0.9; }
-  .header-actions { position: absolute; top: 16px; left: 16px; display: flex; gap: 6px; }
-  .header-actions button { background: rgba(255,255,255,0.25); border: none; color: white; padding: 6px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+  /* ==================== الهيدر (مع إصلاح تداخل الأزرار) ==================== */
+  header { background: linear-gradient(135deg, #0d7a5f, #14a37f); color: white; padding: 14px 12px; text-align: center; position: relative; min-height: 76px; }
+  header h1 { font-size: 18px; margin-bottom: 2px; }
+  header p { font-size: 12px; opacity: 0.9; }
+  .header-actions { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: nowrap; }
+  .header-actions button { background: rgba(255,255,255,0.22); border: none; color: white; padding: 5px 7px; border-radius: 7px; font-size: 12px; cursor: pointer; line-height: 1; min-width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+  .header-actions button:active { background: rgba(255,255,255,0.4); }
   
   /* ==================== الشاشات ==================== */
   .screen { display: none; padding: 16px; }
@@ -263,14 +264,10 @@ const SURAHS = [
 // ==================== 2. قاعدة البيانات (IndexedDB) ====================
 // ============================================================
 
-let dbHandle = null;               // مقبض قاعدة البيانات
-const DB_NAME = 'rafiq_db';         // اسم قاعدة البيانات
-const STORE = 'data';               // اسم المخزن (Store)
+let dbHandle = null;
+const DB_NAME = 'rafiq_db';
+const STORE = 'data';
 
-/**
- * فتح قاعدة البيانات IndexedDB
- * تنشئ المخزن تلقائياً إذا لم يكن موجوداً
- */
 function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
@@ -283,7 +280,6 @@ function openDB() {
   });
 }
 
-/** قراءة قيمة من قاعدة البيانات */
 function getData(key) {
   return new Promise((res) => {
     const tx = dbHandle.transaction(STORE, 'readonly');
@@ -293,7 +289,6 @@ function getData(key) {
   });
 }
 
-/** حفظ قيمة في قاعدة البيانات */
 function setData(key, val) {
   return new Promise((res) => {
     const tx = dbHandle.transaction(STORE, 'readwrite');
@@ -302,7 +297,6 @@ function setData(key, val) {
   });
 }
 
-/** حذف قيمة من قاعدة البيانات */
 function deleteData(key) {
   return new Promise((res) => {
     const tx = dbHandle.transaction(STORE, 'readwrite');
@@ -316,34 +310,31 @@ function deleteData(key) {
 // ============================================================
 
 let db = {
-  domains: [ // المجالات الافتراضية
+  domains: [
     { id: 1, name: 'العلوم الشرعية', icon: '📖' },
     { id: 2, name: 'الهندسة', icon: '⚡' },
     { id: 3, name: 'القرآن الكريم', icon: '🕌' },
     { id: 4, name: 'البرمجة', icon: '💻' },
     { id: 5, name: 'كتب ودورات', icon: '📚' }
   ],
-  sources: [],      // المصادر (الكتب، المتون، الدورات...)
-  summaries: [],    // الملخصات
-  cards: [],        // بطاقات المراجعة
-  tasks: [],        // المهام
-  quran: [],        // أوراد القرآن
-  settings: {},     // الإعدادات
-  streaks: { current: 0, longest: 0, lastDate: null }, // السلاسل
-  dailyDone: {},    // الأيام المنجزة
-  lastBackup: null  // آخر نسخة احتياطية
+  sources: [],
+  summaries: [],
+  cards: [],
+  tasks: [],
+  quran: [],
+  settings: {},
+  streaks: { current: 0, longest: 0, lastDate: null },
+  dailyDone: {},
+  lastBackup: null
 };
 
-/** حفظ البيانات في قاعدة البيانات */
 async function saveDB() { await setData('db', db); }
 
-/** تحميل البيانات من قاعدة البيانات */
 async function loadDB() {
   await openDB();
   const stored = await getData('db');
   if (stored) db = { ...db, ...stored };
   
-  // ضمان وجود جميع الحقول (في حال بيانات قديمة)
   if (!db.settings) db.settings = {};
   if (!db.sources) db.sources = [];
   if (!db.summaries) db.summaries = [];
@@ -354,7 +345,6 @@ async function loadDB() {
   if (!db.dailyDone) db.dailyDone = {};
   if (!db.lastBackup) db.lastBackup = null;
   
-  // ترحيل: تحويل fileId (قديم) إلى files array (جديد)
   db.sources.forEach(s => {
     if (!s.files && s.fileId) {
       s.files = [{ id: s.fileId, name: s.fileName || 'ملف' }];
@@ -366,10 +356,8 @@ async function loadDB() {
   await saveDB();
 }
 
-/** الحصول على تاريخ اليوم (YYYY-MM-DD) */
 function getToday() { return new Date().toISOString().split('T')[0]; }
 
-/** إضافة أيام إلى تاريخ */
 function addDays(dateStr, days) {
   const d = new Date(dateStr);
   d.setDate(d.getDate() + days);
@@ -380,7 +368,6 @@ function addDays(dateStr, days) {
 // ==================== 4. حماية البيانات ====================
 // ============================================================
 
-/** طلب تخزين دائم من المتصفح (لا يمسح البيانات) */
 async function requestPersistentStorage() {
   if (!navigator.storage || !navigator.storage.persist) return false;
   try {
@@ -389,7 +376,6 @@ async function requestPersistentStorage() {
   } catch { return false; }
 }
 
-/** إنشاء نسخة احتياطية تلقائية (آخر 3 نسخ) */
 async function createAutoBackup() {
   const backup = { timestamp: new Date().toISOString(), data: JSON.parse(JSON.stringify(db)) };
   const backups = (await getData('auto_backups')) || [];
@@ -405,23 +391,19 @@ async function createAutoBackup() {
 // ==================== 5. التنقل بين الشاشات ====================
 // ============================================================
 
-let currentScreen = 'now';        // الشاشة الحالية
-let currentView = 'domains-main'; // العرض الحالي داخل المجالات
-let currentDomain = null;         // المجال المفتوح حالياً
-let currentSourceId = null;       // المصدر المفتوح حالياً
+let currentScreen = 'now';
+let currentView = 'domains-main';
+let currentDomain = null;
+let currentSourceId = null;
 
-/** عرض شاشة معينة */
 function showScreen(name) {
-  stopAudio(); // إيقاف الصوت إن كان يعمل
-  
+  stopAudio();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
-  
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   const navBtn = document.getElementById('nav-' + name);
   if (navBtn) navBtn.classList.add('active');
   
-  // استدعاء دالة العرض المناسبة
   if (name === 'now') renderNow();
   if (name === 'domains') renderDomains();
   if (name === 'review') renderReview();
@@ -430,7 +412,6 @@ function showScreen(name) {
   if (name === 'add') populateDomainSelect();
 }
 
-/** الانتقال إلى شاشة (مع حفظ الحالة في التاريخ) */
 function switchScreen(name) {
   currentScreen = name;
   if (name === 'domains') { currentView = 'domains-main'; currentDomain = null; currentSourceId = null; }
@@ -438,7 +419,6 @@ function switchScreen(name) {
   showScreen(name);
 }
 
-// زر الرجوع في الهاتف
 window.addEventListener('popstate', (e) => {
   const s = e.state;
   if (!s) { showScreen('now'); return; }
@@ -462,31 +442,26 @@ function toggleDarkMode() {
 }
 
 // ============================================================
-// ==================== 7. السلاسل (Streaks) ====================
+// ==================== 7. السلاسل ====================
 // ============================================================
 
-/** تسجيل إنجاز اليوم */
 function markDailyDone() {
   const today = getToday();
   if (db.dailyDone[today]) return;
   db.dailyDone[today] = true;
-  
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yKey = yesterday.toISOString().split('T')[0];
-  
   if (db.streaks.lastDate === yKey || db.streaks.lastDate === today) {
     db.streaks.current = (db.streaks.current || 0) + 1;
   } else {
     db.streaks.current = 1;
   }
-  
   if (db.streaks.current > (db.streaks.longest || 0)) db.streaks.longest = db.streaks.current;
   db.streaks.lastDate = today;
   saveDB();
 }
 
-/** فحص كسر السلسلة */
 function checkStreakBroken() {
   if (!db.streaks.lastDate) return;
   const today = getToday();
@@ -499,7 +474,6 @@ function checkStreakBroken() {
   }
 }
 
-/** عرض شريط السلسلة */
 function renderStreakBar() {
   checkStreakBroken();
   const doneToday = db.dailyDone[getToday()] ? true : false;
@@ -518,14 +492,12 @@ function renderStreakBar() {
 // ==================== 8. إدارة المجالات ====================
 // ============================================================
 
-/** ملء قائمة المجالات في شاشة "أضف" */
 function populateDomainSelect() {
   const sel = document.getElementById('newDomain');
   if (!sel) return;
-  sel.innerHTML = db.domains.map(d => `<option value="${d.name}">${d.icon} ${d.name}</option>`).join('');
+  sel.innerHTML = db.domains.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
 }
 
-/** عرض مدير المجالات (يظهر في المكان الصحيح) */
 function openDomainManager() {
   const targetId = currentScreen === 'domains' ? 'domainsView' : 'nowList';
   const target = document.getElementById(targetId);
@@ -557,7 +529,6 @@ function openDomainManager() {
   target.innerHTML = html;
 }
 
-/** إضافة مجال جديد */
 async function addNewDomain() {
   const name = document.getElementById('newDomainName').value.trim();
   const icon = document.getElementById('newDomainIcon').value.trim() || '📚';
@@ -570,7 +541,6 @@ async function addNewDomain() {
   populateDomainSelect();
 }
 
-/** تعديل مجال */
 function openEditDomain(id) {
   const d = db.domains.find(x => x.id === id);
   if (!d) return;
@@ -579,7 +549,6 @@ function openEditDomain(id) {
   const newIcon = prompt('الأيقونة:', d.icon) || d.icon;
   const oldName = d.name;
   const trimmedName = newName.trim();
-  // تحديث المصادر المرتبطة
   db.sources.forEach(s => { if (s.domain === oldName) s.domain = trimmedName; });
   d.name = trimmedName;
   d.icon = newIcon.trim() || '📚';
@@ -590,7 +559,6 @@ function openEditDomain(id) {
   });
 }
 
-/** حذف مجال */
 async function deleteDomain(id) {
   const d = db.domains.find(x => x.id === id);
   if (!d) return;
@@ -616,7 +584,6 @@ function taskPriorityClass(p) {
   return p === 'urgent' ? 'priority-urgent' : p === 'important' ? 'priority-important' : 'priority-normal';
 }
 
-/** فحص هل المهمة مستحقة اليوم */
 function isTaskDueToday(t) {
   const today = getToday();
   if (t.done) return false;
@@ -626,7 +593,6 @@ function isTaskDueToday(t) {
   return true;
 }
 
-/** عرض قسم المهام */
 function renderTasksSection() {
   const today = getToday();
   const todayTasks = db.tasks.filter(t => isTaskDueToday(t));
@@ -654,7 +620,6 @@ function renderTasksSection() {
   }
   html += `</div>`;
   
-  // قسم المهام المتكررة (قابل للطي)
   if (recurring.length > 0) {
     html += `<details style="background:white; border-radius:12px; padding:12px 16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <summary>🔄 إدارة المهام المتكررة (${recurring.length})</summary>
@@ -678,7 +643,6 @@ function renderTasksSection() {
   return html;
 }
 
-/** عرض مهمة واحدة */
 function renderTaskItem(t) {
   const src = t.sourceId ? db.sources.find(s => s.id === t.sourceId) : null;
   const srcLabel = src ? `📎 ${src.title}` : '';
@@ -701,7 +665,6 @@ function openEditTask(id) {
   if (task) showTaskForm(task);
 }
 
-/** عرض نموذج المهمة (إضافة/تعديل) */
 function showTaskForm(task) {
   const isEdit = task !== null;
   const sourcesOptions = db.sources.map(s => `<option value="${s.id}" ${task && task.sourceId === s.id ? 'selected' : ''}>${s.title}</option>`).join('');
@@ -751,7 +714,6 @@ function showTaskForm(task) {
     </div>`;
 }
 
-/** حفظ المهمة */
 async function saveTask(editId) {
   const title = document.getElementById('taskTitle').value.trim();
   if (!title) return alert('اكتب عنوان المهمة');
@@ -780,7 +742,6 @@ async function saveTask(editId) {
   renderNow();
 }
 
-/** إنجاز/إلغاء إنجاز مهمة */
 async function toggleTask(id) {
   const t = db.tasks.find(x => x.id === id);
   if (!t) return;
@@ -801,7 +762,6 @@ async function toggleTask(id) {
   renderNow();
 }
 
-/** الحصول على يوم الأسبوع التالي */
 function getNextWeekday(fromDate, allowedDays) {
   const d = new Date(fromDate);
   for (let i = 1; i <= 7; i++) {
@@ -819,20 +779,18 @@ async function deleteTask(id) {
 }
 
 // ============================================================
-// ==================== 10. القرآن (مع 3 أنماط مراجعة) ====================
+// ==================== 10. القرآن ====================
 // ============================================================
 
 let currentAudio = null;
 function stopAudio() { if (currentAudio) { currentAudio.pause(); currentAudio = null; } }
 
-/** رابط صوت الآية (الشيخ ماهر المعيقلي) */
 function getAyahAudioUrl(surah, ayah) {
   const s = String(surah).padStart(3, '0');
   const a = String(ayah).padStart(3, '0');
   return `https://everyayah.com/data/MaherAlMuaiqly128kbps/${s}${a}.mp3`;
 }
 
-/** تشغيل صوت الآية */
 async function playAyahAudio(surah, ayah, btnElement) {
   stopAudio();
   const url = getAyahAudioUrl(surah, ayah);
@@ -848,7 +806,6 @@ async function playAyahAudio(surah, ayah, btnElement) {
   };
 }
 
-/** جلب آيات سورة من API */
 async function fetchSurahAyahs(surahNum) {
   const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/quran-uthmani`);
   if (!res.ok) throw new Error('فشل جلب السورة: ' + res.status);
@@ -856,7 +813,6 @@ async function fetchSurahAyahs(surahNum) {
   return json.data.ayahs.map(a => ({ number: a.numberInSurah, text: a.text, page: a.page || 0 }));
 }
 
-/** عرض شاشة إضافة أوراد جديدة */
 function openAddQuranScope() {
   const surahCheckboxes = SURAHS.map(([id, name, count]) =>
     `<label class="surah-check-row">
@@ -912,18 +868,15 @@ function quickSelectJuzAmma() {
   });
 }
 
-/** حفظ الأوراد (مع جلب النصوص + تقسيم تلقائي) */
 async function saveQuranScopes() {
   const division = document.getElementById('quranDivision').value;
   const portionsPerDay = parseInt(document.getElementById('quranPortionsPerDay').value);
   const selections = [];
   
-  // السور المختارة من القائمة
   [...document.querySelectorAll('.surahCheck:checked')].forEach(el => {
     selections.push({ surah: parseInt(el.value), surahName: el.dataset.name, from: 1, to: parseInt(el.dataset.count) });
   });
   
-  // النطاق المخصص
   const rSurah = parseInt(document.getElementById('quranSurah').value);
   const rFrom = parseInt(document.getElementById('quranFrom').value);
   const rTo = parseInt(document.getElementById('quranTo').value);
@@ -948,7 +901,6 @@ async function saveQuranScopes() {
         const rangeAyahs = allAyahs.slice(sel.from - 1, sel.to);
         let groups = [];
         
-        // تقسيم الأوراد حسب الطريقة
         if (division === 'whole') {
           groups = [rangeAyahs];
         } else if (division.startsWith('byPage')) {
@@ -997,19 +949,19 @@ async function saveQuranScopes() {
 }
 
 // ============================================================
-// ==================== 11. المراجعة (بطاقات + قرآن) ====================
+// ==================== 11. المراجعة ====================
 // ============================================================
 
-let reviewMode = 'cards';   // الوضع الحالي: بطاقات أو قرآن
-let cardReviewStyle = 'normal'; // نمط مراجعة البطاقات: normal / mcq / reverse
-let quranReviewState = null; // حالة مراجعة القرآن
+let reviewMode = 'cards';
+let cardReviewStyle = 'normal';
+let quranReviewStyle = 'full';
+let quranReviewState = null;
 
-/** عرض شاشة المراجعة */
 function renderReview() {
   const container = document.getElementById('reviewContent');
   container.innerHTML = `
     <div class="review-tabs">
-      <button class="${reviewMode === 'cards' ? 'active' : ''}" onclick="switchReviewMode('cards')">🃏 بطاقات</button>
+      <button class="${reviewMode === 'cards' ? 'active' : ''}" onclick="switchReviewMode('cards')">📇 بطاقات</button>
       <button class="${reviewMode === 'quran' ? 'active' : ''}" onclick="switchReviewMode('quran')">🕌 قرآن</button>
     </div>
     <div id="reviewBody"></div>`;
@@ -1025,12 +977,11 @@ function switchReviewMode(mode) {
 }
 
 // ============================================================
-// ==================== 11أ. مراجعة البطاقات (3 أنماط) ====================
+// ==================== 11أ. مراجعة البطاقات ====================
 // ============================================================
 
 let reviewQueue = [], reviewIndex = 0, currentCardData = null;
 
-/** عرض شاشة مراجعة البطاقات */
 function renderCardsReview() {
   const body = document.getElementById('reviewBody');
   const today = getToday();
@@ -1045,7 +996,6 @@ function renderCardsReview() {
   showReviewCard();
 }
 
-/** عرض بطاقة واحدة (حسب النمط) */
 function showReviewCard() {
   const body = document.getElementById('reviewBody');
   if (reviewIndex >= reviewQueue.length) {
@@ -1057,7 +1007,6 @@ function showReviewCard() {
   const card = reviewQueue[reviewIndex];
   currentCardData = card;
   
-  // شريط اختيار النمط
   let styleBar = `<div style="display:flex; gap:6px; margin-bottom:12px;">
     <button class="btn small ${cardReviewStyle === 'normal' ? '' : 'gray'}" onclick="setCardStyle('normal')">عادي</button>
     <button class="btn small ${cardReviewStyle === 'mcq' ? '' : 'gray'}" onclick="setCardStyle('mcq')">اختيار من متعدد</button>
@@ -1089,16 +1038,13 @@ function showReviewCard() {
   }
 }
 
-/** تغيير نمط مراجعة البطاقات */
 function setCardStyle(style) {
   cardReviewStyle = style;
   showReviewCard();
 }
 
-/** عرض بطاقة اختيار من متعدد */
 function showMcqCard(card) {
   const body = document.getElementById('reviewBody');
-  // نختار 3 إجابات عشوائية من بطاقات أخرى
   const allAnswers = db.cards.filter(c => c.id !== card.id).map(c => c.answer);
   const shuffled = allAnswers.sort(() => Math.random() - 0.5).slice(0, 3);
   const options = [card.answer, ...shuffled].sort(() => Math.random() - 0.5);
@@ -1112,7 +1058,6 @@ function showMcqCard(card) {
   </div>`;
 }
 
-/** فحص إجابة الاختيار من متعدد */
 function checkMcq(index, selected, correct) {
   const options = document.querySelectorAll('#mcqOptions .mcq-option');
   options.forEach(o => o.style.pointerEvents = 'none');
@@ -1120,7 +1065,6 @@ function checkMcq(index, selected, correct) {
   
   setTimeout(() => {
     const isCorrect = selected === correct;
-    // تحديث الصندوق
     const dbCard = db.cards.find(c => c.id === currentCardData.id);
     if (!isCorrect) dbCard.box = 1;
     else dbCard.box = Math.min((dbCard.box || 1) + 1, 5);
@@ -1135,7 +1079,6 @@ function checkMcq(index, selected, correct) {
   }, 1500);
 }
 
-/** إظهار الجواب (للنمط العادي/العكسي) */
 function showAnswer() {
   document.getElementById('answerBox').style.display = 'block';
   document.getElementById('reviewActions').innerHTML = `
@@ -1143,7 +1086,6 @@ function showAnswer() {
     <button class="btn full" onclick="rateCard(1)">😌 متقن</button>`;
 }
 
-/** تقييم البطاقة */
 async function rateCard(rating) {
   const card = reviewQueue[reviewIndex];
   const dbCard = db.cards.find(c => c.id === card.id);
@@ -1159,12 +1101,9 @@ async function rateCard(rating) {
 }
 
 // ============================================================
-// ==================== 11ب. مراجعة القرآن (3 أنماط) ====================
+// ==================== 11ب. مراجعة القرآن ====================
 // ============================================================
 
-let quranReviewStyle = 'full'; // full / complete / arrange
-
-/** عرض شاشة مراجعة القرآن */
 function renderQuranReview() {
   const body = document.getElementById('reviewBody');
   if (quranReviewState) { renderQuranTashih(); return; }
@@ -1172,7 +1111,6 @@ function renderQuranReview() {
   const today = getToday();
   const dueScopes = db.quran.filter(q => !q.nextReview || q.nextReview <= today);
   
-  // شريط اختيار النمط
   let html = `<div style="display:flex; gap:6px; margin-bottom:12px;">
     <button class="btn small ${quranReviewStyle === 'full' ? '' : 'gray'}" onclick="setQuranStyle('full')">تسميع كامل</button>
     <button class="btn small ${quranReviewStyle === 'complete' ? '' : 'gray'}" onclick="setQuranStyle('complete')">إكمال الآية</button>
@@ -1199,7 +1137,6 @@ function renderQuranReview() {
     dueScopes.forEach(q => html += renderQuranScopeItem(q, true));
   }
   
-  // تجميع حسب السورة
   const bySurah = {};
   db.quran.forEach(q => {
     if (!bySurah[q.surah]) bySurah[q.surah] = { surah: q.surah, name: q.surahName, portions: [] };
@@ -1241,7 +1178,6 @@ function renderQuranScopeItem(q, isDue) {
   </div>`;
 }
 
-/** بدء مراجعة نطاق (حسب النمط) */
 function startQuranTashih(scopeId) {
   const scope = db.quran.find(q => q.id === scopeId);
   if (!scope) return;
@@ -1249,7 +1185,6 @@ function startQuranTashih(scopeId) {
   renderQuranTashih();
 }
 
-/** عرض التسميع (حسب النمط) */
 function renderQuranTashih() {
   const body = document.getElementById('reviewBody');
   const state = quranReviewState;
@@ -1258,7 +1193,6 @@ function renderQuranTashih() {
   
   if (state.index >= scope.ayahs.length) { finishQuranScope(); return; }
   
-  // نمط ترتيب الآيات
   if (quranReviewStyle === 'arrange') {
     renderQuranArrange(scope, state);
     return;
@@ -1270,7 +1204,6 @@ function renderQuranTashih() {
   
   let html = `<div class="quran-info">🕌 ${scope.surahName} — آية ${ayahNum} (${state.index + 1} من ${total})</div>`;
   
-  // نمط إكمال الآية: يظهر أول كلمتين
   if (quranReviewStyle === 'complete' && !state.showing) {
     const words = ayah.text.split(' ');
     const firstWords = words.slice(0, Math.min(2, words.length)).join(' ');
@@ -1293,11 +1226,9 @@ function renderQuranTashih() {
   body.innerHTML = html;
 }
 
-/** عرض نمط ترتيب الآيات */
 function renderQuranArrange(scope, state) {
   const body = document.getElementById('reviewBody');
   
-  // خذ 3 آيات عشوائية من النطاق (أو أقل إذا كان النطاق أقل)
   if (!state.arrangeOrder) {
     const indices = [];
     const count = Math.min(3, scope.ayahs.length);
@@ -1305,7 +1236,6 @@ function renderQuranArrange(scope, state) {
       const r = Math.floor(Math.random() * scope.ayahs.length);
       if (!indices.includes(r)) indices.push(r);
     }
-    // خلطهم
     const shuffled = indices.map(i => ({ index: i, ayah: scope.ayahs[i] })).sort(() => Math.random() - 0.5);
     state.arrangeOrder = { original: indices, current: shuffled, selected: [] };
   }
@@ -1331,7 +1261,6 @@ function renderQuranArrange(scope, state) {
   body.innerHTML = html;
 }
 
-/** اختيار آية في نمط الترتيب */
 function pickArrange(index) {
   const state = quranReviewState;
   const scope = db.quran.find(q => q.id === state.scopeId);
@@ -1341,16 +1270,13 @@ function pickArrange(index) {
   item.placed = true;
   order.selected.push(item);
   
-  // تحقق إذا انتهى الترتيب
   if (order.selected.length === order.current.length) {
-    // تحقق من الترتيب الصحيح
     const correct = order.original.slice().sort((a, b) => a - b);
     const userOrder = order.selected.map(x => x.index);
     const isCorrect = JSON.stringify(correct) === JSON.stringify(userOrder);
     
     if (isCorrect) {
       alert('✅ ترتيب صحيح!');
-      // التقييم
       quranRate('good');
     } else {
       alert('❌ ترتيب خاطئ. حاول مرة أخرى');
@@ -1363,13 +1289,11 @@ function pickArrange(index) {
   renderQuranTashih();
 }
 
-/** إظهار النص */
 function quranShowText() {
   quranReviewState.showing = true;
   renderQuranTashih();
 }
 
-/** تقييم آية */
 async function quranRate(rating) {
   const state = quranReviewState;
   const scope = db.quran.find(q => q.id === state.scopeId);
@@ -1385,7 +1309,6 @@ async function quranRate(rating) {
   renderQuranTashih();
 }
 
-/** إنهاء نطاق القرآن */
 async function finishQuranScope() {
   const state = quranReviewState;
   const scope = db.quran.find(q => q.id === state.scopeId);
@@ -1396,13 +1319,11 @@ async function finishQuranScope() {
   const hardCount = ratings.filter(r => r === 'hard').length;
   const goodCount = ratings.filter(r => r === 'good').length;
   
-  // تحديد التقييم الإجمالي
   let finalRating;
   if (forgotCount > ratings.length / 2) finalRating = 'forgot';
   else if (hardCount > ratings.length / 2) finalRating = 'hard';
   else finalRating = 'good';
   
-  // تحديث الصندوق
   if (finalRating === 'forgot') scope.box = 1;
   else if (finalRating === 'hard') scope.box = Math.max(1, scope.box || 1);
   else scope.box = Math.min((scope.box || 1) + 1, 5);
@@ -1466,7 +1387,6 @@ async function renderNow() {
   const list = document.getElementById('nowList');
   list.innerHTML = '';
   
-  // شريط التذكير بالنسخ الاحتياطي
   const oldBanner = document.getElementById('backupBanner');
   if (oldBanner) oldBanner.remove();
   const lastBackup = db.lastBackup ? new Date(db.lastBackup) : null;
@@ -1480,13 +1400,11 @@ async function renderNow() {
     list.parentNode.insertBefore(banner, list);
   }
   
-  // إذا لا يوجد شيء
   if (db.sources.length === 0 && dueCards.length === 0 && dueQuran.length === 0 && db.tasks.length === 0) {
     list.innerHTML = `<div class="empty"><div class="big">🎯</div><p>ابدأ بإضافة أول مصدر من زر "أضف"</p></div>`;
     return;
   }
   
-  // أولوية: ورد القرآن
   if (dueQuran.length > 0) {
     list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review'); setTimeout(() => { reviewMode = 'quran'; renderReview(); }, 100);">
       <div class="label">🔴 ورد القرآن مستحق</div>
@@ -1495,7 +1413,6 @@ async function renderNow() {
     </div>`;
   }
   
-  // أولوية: البطاقات
   if (dueCards.length > 0) {
     list.innerHTML += `<div class="card urgent clickable" onclick="switchScreen('review')">
       <div class="label">🔴 بطاقات مستحقة</div>
@@ -1504,10 +1421,8 @@ async function renderNow() {
     </div>`;
   }
   
-  // المهام
   list.innerHTML += renderTasksSection();
   
-  // مصادر قيد الدراسة
   db.sources.filter(s => s.status === 'studying' || !s.status).slice(0, 3).forEach(src => {
     list.innerHTML += `<div class="card clickable" onclick="jumpToSource(${src.id})">
       <div class="label">📖 قيد الدراسة</div>
@@ -1520,20 +1435,49 @@ async function renderNow() {
 // ============================================================
 // ==================== 13. شاشة مجالاتي ====================
 // ============================================================
-/** عرض شاشة مجالاتي (تدعم الفتح بالإيموجي والمسافات) */
+
+/** فتح مجال بالـ id (مربوط بـ window لضمان العمل) */
+window.openDomainById = function(id) {
+  const d = db.domains.find(x => x.id === id);
+  if (!d) { alert('المجال غير موجود'); return; }
+  currentDomain = d.name;
+  currentView = 'domain-detail';
+  history.pushState({ screen: 'domains', view: 'domain-detail', domain: d.name }, '');
+  renderDomains();
+};
+
+/** فتح مصدر معين (مربوط بـ window) */
+window.openSource = function(id) {
+  const src = db.sources.find(s => s.id === id);
+  if (!src) { alert('المصدر غير موجود'); return; }
+  currentDomain = src.domain;
+  currentSourceId = id;
+  currentView = 'source-detail';
+  history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, '');
+  renderDomains();
+};
+
+/** الانتقال إلى مصدر من أي مكان */
+window.jumpToSource = function(id) {
+  const src = db.sources.find(s => s.id === id);
+  if (!src) return;
+  currentDomain = src.domain;
+  currentSourceId = id;
+  currentView = 'source-detail';
+  history.pushState({ screen: 'domains', view: 'source-detail', domain: src.domain, sourceId: id }, '');
+  showScreen('domains');
+};
+
 function renderDomains() {
   const view = document.getElementById('domainsView');
   
-  // ---------- عرض المجالات ----------
   if (currentView === 'domains-main') {
     let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <h2 style="font-size:18px;">📚 مجالاتي</h2>
       <button class="btn small gray" onclick="openDomainManager()">⚙️ إدارة</button>
     </div>`;
-    
     db.domains.forEach(d => {
       const count = db.sources.filter(s => s.domain === d.name).length;
-      // نستخدم id بدلاً من name (أكثر أماناً)
       html += `<div class="domain-item" onclick="openDomainById(${d.id})">
         <div>
           <div class="name">${d.icon} ${d.name}</div>
@@ -1546,7 +1490,6 @@ function renderDomains() {
     return;
   }
   
-  // ---------- عرض مصادر مجال ----------
   if (currentView === 'domain-detail') {
     const sources = db.sources.filter(s => s.domain === currentDomain);
     let html = `<h2 style="font-size:18px; margin-bottom:12px;">${currentDomain}</h2>`;
@@ -1568,23 +1511,11 @@ function renderDomains() {
     return;
   }
   
-  // ---------- عرض تفاصيل مصدر ----------
   if (currentView === 'source-detail') {
     renderSourceDetail();
   }
 }
 
-// فتح مجال بالـ id (أكثر أماناً من الاسم)
-window.openDomainById = function(id) {
-  const d = db.domains.find(x => x.id === id);
-  if (!d) return;
-  currentDomain = d.name;
-  currentView = 'domain-detail';
-  history.pushState({ screen: 'domains', view: 'domain-detail', domain: d.name }, '');
-  renderDomains();
-};
-
-/** عرض تفاصيل مصدر كاملة */
 function renderSourceDetail() {
   const view = document.getElementById('domainsView');
   const src = db.sources.find(s => s.id === currentSourceId);
@@ -1592,22 +1523,18 @@ function renderSourceDetail() {
   const summaries = db.summaries.filter(s => s.sourceId === src.id);
   const cards = db.cards.filter(c => c.sourceId === src.id);
   
-  // شريط الحالة + زر النقل
-  const statusLabels = { 'studying': '📖 قيد الدراسة', 'completed': '✅ مكتمل', 'ignored': '⚠️ مهمل' };
   let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
     <h2 style="font-size:18px; margin:0;">${src.title}</h2>
     <button class="btn small gray" onclick="openTransferSource(${src.id})">📤 نقل</button>
   </div>`;
   html += `<p style="font-size:13px; color:#5a6a7e; margin-bottom:12px;">${src.domain} — ${src.type}</p>`;
   
-  // شريط الحالة
   html += `<div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
     <button class="btn small ${src.status === 'studying' || !src.status ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'studying')">📖 أدرسه</button>
     <button class="btn small ${src.status === 'completed' ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'completed')">✅ أنهيته</button>
     <button class="btn small ${src.status === 'ignored' ? '' : 'gray'}" onclick="setSourceStatus(${src.id}, 'ignored')">⚠️ مهمل</button>
   </div>`;
   
-  // الملفات
   html += `<h3 style="font-size:15px; margin-bottom:8px;">📎 الملفات (${(src.files || []).length})</h3>`;
   if (!src.files || src.files.length === 0) {
     html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:8px;">لا توجد ملفات</p>`;
@@ -1625,7 +1552,6 @@ function renderSourceDetail() {
   }
   html += `<button class="btn small gray" onclick="showAddFileToSource(${src.id})" style="margin-bottom:16px;">➕ إضافة ملف</button>`;
   
-  // الرابط
   if (src.link) {
     html += `<div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;">
       <button class="btn small" onclick="openLink('${src.link}')">🔗 فتح الرابط</button>
@@ -1633,7 +1559,6 @@ function renderSourceDetail() {
     </div>`;
   }
   
-  // الملخصات
   html += `<h3 style="font-size:15px; margin-bottom:8px;">📝 الملخصات (${summaries.length})</h3>`;
   if (summaries.length === 0) {
     html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد ملخصات</p>`;
@@ -1650,7 +1575,7 @@ function renderSourceDetail() {
           <button class="btn small" onclick="previewSummaryPDF(${s.id})">📄 عرض PDF</button>
           ${s.fileId ? `<button class="btn small gray" onclick="openSummaryFile('${s.fileId}')">📖 فتح النص</button>
           <button class="btn small gray" onclick="downloadSummaryFile('${s.fileId}', 'ملخص.txt')">⬇️ تنزيل</button>` : ''}
-          <button class="btn small" onclick="generateCardsFromSummary(${s.id})">🃏 توليد بطاقات</button>
+          <button class="btn small" onclick="generateCardsFromSummary(${s.id})">📇 توليد بطاقات</button>
           <button class="btn small red" onclick="deleteSummary(${s.id})">🗑️ حذف</button>
         </div>
       </div>`;
@@ -1658,7 +1583,6 @@ function renderSourceDetail() {
   }
   html += `<button class="btn small" onclick="showAddSummary()" style="margin-bottom:16px;">➕ إضافة ملخص</button>`;
   
-  // البطاقات
   html += `<h3 style="font-size:15px; margin-bottom:8px;">📇 البطاقات (${cards.length})</h3>`;
   if (cards.length === 0) {
     html += `<p style="font-size:13px; color:#8a99ae; margin-bottom:12px;">لا توجد بطاقات</p>`;
@@ -1684,7 +1608,6 @@ function renderSourceDetail() {
   view.innerHTML = html;
 }
 
-/** تغيير حالة المصدر */
 async function setSourceStatus(id, status) {
   const src = db.sources.find(s => s.id === id);
   if (!src) return;
@@ -1694,7 +1617,6 @@ async function setSourceStatus(id, status) {
   alert('✅ تم تحديث الحالة');
 }
 
-/** فتح نافذة نقل مصدر */
 function openTransferSource(sourceId) {
   const src = db.sources.find(s => s.id === sourceId);
   if (!src) return;
@@ -1709,7 +1631,7 @@ function openTransferSource(sourceId) {
     <label class="form-label">المجال الجديد:</label>`;
   
   otherDomains.forEach(d => {
-    html += `<button class="btn full gray" onclick="doTransferSource(${sourceId}, '${d.name.replace(/'/g, "\\'")}')" style="margin-bottom:8px;">${d.icon} ${d.name}</button>`;
+    html += `<button class="btn full gray" onclick="doTransferSource(${sourceId}, ${d.id})" style="margin-bottom:8px;">${d.icon} ${d.name}</button>`;
   });
   
   html += `<button class="btn full gray" onclick="renderSourceDetail()" style="margin-top:8px;">إلغاء</button>
@@ -1718,22 +1640,21 @@ function openTransferSource(sourceId) {
   document.getElementById('domainsView').innerHTML = html;
 }
 
-/** تنفيذ نقل مصدر */
-async function doTransferSource(sourceId, newDomain) {
+async function doTransferSource(sourceId, newDomainId) {
   const src = db.sources.find(s => s.id === sourceId);
-  if (!src) return;
+  const newDomainObj = db.domains.find(d => d.id === newDomainId);
+  if (!src || !newDomainObj) return;
   const oldDomain = src.domain;
-  src.domain = newDomain;
+  src.domain = newDomainObj.name;
   await saveDB();
-  alert(`✅ تم نقل "${src.title}" من "${oldDomain}" إلى "${newDomain}"`);
-  // تحديث العرض
-  currentDomain = newDomain;
+  alert(`✅ تم نقل "${src.title}" من "${oldDomain}" إلى "${newDomainObj.name}"`);
+  currentDomain = newDomainObj.name;
   currentView = 'domain-detail';
   renderDomains();
 }
 
 // ============================================================
-// ==================== 14. البحث الموحد ====================
+// ==================== 14. البحث ====================
 // ============================================================
 
 function openSearch() { switchScreen('search'); }
@@ -1862,7 +1783,6 @@ async function openFile(fileId) {
   }
 }
 
-/** فتح PDF في وضع ملء الشاشة */
 async function openFullscreenPdf() {
   if (!pdfDoc) return;
   const fileData = await getData(currentPdfFileId);
@@ -2020,7 +1940,10 @@ function isSimilarTitle(a, b) {
 async function addSource() {
   const title = document.getElementById('newTitle').value.trim();
   if (!title) return alert('اكتب عنواناً');
-  const domain = document.getElementById('newDomain').value;
+  const domainSelect = document.getElementById('newDomain');
+  const domainId = domainSelect.value;
+  const domainObj = db.domains.find(d => d.id == domainId);
+  const domain = domainObj ? domainObj.name : domainSelect.options[domainSelect.selectedIndex].text;
   const fileInput = document.getElementById('newFile');
   const link = document.getElementById('newLink').value.trim();
   
@@ -2083,7 +2006,7 @@ function openSettings() {
       <button class="btn full" onclick="saveGeminiSettings()">حفظ</button>
       <hr style="margin:16px 0; border:none; border-top:1px solid #e0e5ec;">
       <h3 style="font-size:15px; margin-bottom:8px;">💾 النسخ الاحتياطي</h3>
-      <button class="btn full" onclick="exportFullBackup()" style="margin-bottom:8px;">📦 نسخة شاملة (ZIP — بيانات + ملفات)</button>
+      <button class="btn full" onclick="exportFullBackup()" style="margin-bottom:8px;">📦 نسخة شاملة (ZIP)</button>
       <button class="btn full gray" onclick="exportData()" style="margin-bottom:8px;">⬇️ نسخة سريعة (JSON)</button>
       <button class="btn full gray" onclick="document.getElementById('importFile').click()">⬆️ استيراد (ZIP أو JSON)</button>
       <button class="btn full gray" onclick="openDomainManager()" style="margin-top:16px;">📚 إدارة المجالات</button>
@@ -2282,7 +2205,6 @@ async function generateCardsFromSummary(summaryId) {
     const cards = parsed.cards || parsed.questions || parsed;
     if (!Array.isArray(cards) || cards.length === 0) return alert('لم يتم توليد بطاقات');
     
-    // نافذة اختيار التوزيع
     document.getElementById('domainsView').innerHTML = `<div class="card" style="cursor:default;">
       <h3>📇 تم توليد ${cards.length} بطاقة</h3>
       <p style="font-size:13px; color:#5a6a7e; margin:12px 0;">كيف تريد توزيعها؟</p>
@@ -2379,23 +2301,19 @@ function renderStats() {
   const view = document.getElementById('statsView');
   const today = getToday();
   
-  // البطاقات
   const totalCards = db.cards.length;
   const masteredCards = db.cards.filter(c => c.box >= 4).length;
   const dueCards = db.cards.filter(c => !c.nextReview || c.nextReview <= today).length;
   
-  // القرآن
   const totalQuran = db.quran.length;
   const masteredQuran = db.quran.filter(q => q.box >= 4).length;
   const dueQuran = db.quran.filter(q => !q.nextReview || q.nextReview <= today).length;
   
-  // المهام
   const totalTasks = db.tasks.length;
   const doneTasks = db.tasks.filter(t => t.done || (t.repeatType && t.lastCompletedAt === today)).length;
   
   let html = `<h2 style="font-size:18px; margin-bottom:12px;">📊 إحصائياتي</h2>`;
   
-  // السلسلة
   html += `<div class="card" style="cursor:default;">
     <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
       <b>🔥 السلسلة الحالية</b>
@@ -2404,7 +2322,6 @@ function renderStats() {
     <p style="font-size:12px; color:#5a6a7e;">أطول سلسلة: ${db.streaks.longest || 0} يوم</p>
   </div>`;
   
-  // البطاقات
   html += `<div class="card" style="cursor:default;">
     <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
       <b>📇 البطاقات</b>
@@ -2415,7 +2332,6 @@ function renderStats() {
     <p style="font-size:12px; color:#e53935;">🔴 ${dueCards} مستحقة للمراجعة</p>
   </div>`;
   
-  // القرآن
   html += `<div class="card" style="cursor:default;">
     <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
       <b>🕌 القرآن</b>
@@ -2426,7 +2342,6 @@ function renderStats() {
     <p style="font-size:12px; color:#e53935;">🔴 ${dueQuran} مستحق للمراجعة</p>
   </div>`;
   
-  // المهام
   html += `<div class="card" style="cursor:default;">
     <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
       <b>📋 المهام</b>
@@ -2527,7 +2442,6 @@ async function saveBulkCards() {
 // ==================== 26. تعديل/حذف البطاقات ====================
 // ============================================================
 
-/** تعديل بطاقة */
 function editCard(cardId) {
   const c = db.cards.find(x => x.id === cardId);
   if (!c) return;
@@ -2610,7 +2524,6 @@ async function exportFullBackup() {
     const filesFolder = zip.folder('files');
     let fileCount = 0;
     
-    // ملفات المصادر
     for (const src of db.sources) {
       if (src.files && src.files.length > 0) {
         for (const f of src.files) {
@@ -2623,7 +2536,6 @@ async function exportFullBackup() {
       }
     }
     
-    // ملفات الملخصات
     for (const s of db.summaries) {
       if (s.fileId) {
         const fileData = await getData(s.fileId);
