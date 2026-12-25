@@ -97,6 +97,12 @@
   body.dark .quran-scope { background: #1e2a38; }
   .surah-check-row { display: flex; align-items: center; gap: 8px; padding: 6px; cursor: pointer; border-bottom: 1px solid #f0f3f5; }
   body.dark .surah-check-row { border-bottom-color: #2e3d4f; }
+  .backup-banner { background: #fff3cd; color: #856404; padding: 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #ffeaa7; }
+body.dark .backup-banner { background: #4a3f1a; color: #ffd54f; border-color: #6b5720; }
+.backup-banner button { background: #ffc107; color: #1a2332; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
+.storage-info { background: #f5f7fa; padding: 12px; border-radius: 8px; font-size: 13px; color: #5a6a7e; }
+body.dark .storage-info { background: #253345; color: #a0b0c0; }
+.storage-info strong { color: #0d7a5f; }
 </style>
 </head>
 <body>
@@ -175,6 +181,110 @@ function deleteData(key) { return new Promise((res) => { const tx = dbHandle.tra
 let db = { domains: [{ id: 1, name: 'العلوم الشرعية', icon: '📖' }, { id: 2, name: 'الهندسة', icon: '⚡' }, { id: 3, name: 'القرآن الكريم', icon: '🕌' }, { id: 4, name: 'البرمجة', icon: '💻' }, { id: 5, name: 'كتب ودورات', icon: '📚' }], sources: [], summaries: [], cards: [], tasks: [], quran: [], settings: {}, streaks: { current: 0, longest: 0, lastDate: null }, dailyDone: {} };
 
 async function saveDB() { await setData('db', db); }
+ // ==================== حماية البيانات (v4.0) ====================
+async function requestPersistentStorage() {
+  if (!navigator.storage || !navigator.storage.persist) return false;
+  try {
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch { return false; }
+}
+
+async function getStorageInfo() {
+  if (!navigator.storage || !navigator.storage.estimate) return null;
+  try {
+    const { usage, quota } = await navigator.storage.estimate();
+    return {
+      usage: Math.round(usage / 1024 / 1024 * 100) / 100,
+      quota: Math.round(quota / 1024 / 1024 * 100) / 100,
+      percent: Math.round(usage / quota * 100)
+    };
+  } catch { return null; }
+}
+
+async function createAutoBackup() {
+  const backup = {
+    timestamp: new Date().toISOString(),
+    data: JSON.parse(JSON.stringify(db))
+  };
+  const backups = (await getData('auto_backups')) || [];
+  backups.unshift(backup);
+  if (backups.length > 3) backups.length = 3;
+  await setData('auto_backups', backups);
+  db.lastBackup = backup.timestamp;
+  await saveDB();
+  return backup.timestamp;
+}
+
+async function getAutoBackups() {
+  return (await getData('auto_backups')) || [];
+}
+
+async function restoreAutoBackup(index) {
+  const backups = await getAutoBackups();
+  if (!backups[index]) throw new Error('النسخة غير موجودة');
+  db = backups[index].data;
+  await saveDB();
+  return true;
+}
+
+async function shareBackup() {
+  const json = JSON.stringify(db, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const fileName = 'rafiq-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  const file = new File([blob], fileName, { type: 'application/json' });
+  
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'نسخة رفيق الاحتياطية' });
+      await createAutoBackup();
+      return true;
+    } catch(e) {
+      if (e.name !== 'AbortError') return false;
+    }
+  }
+  exportData();
+  await createAutoBackup();
+  return true;
+}
+
+async function openBackupManager() {
+  const backups = await getAutoBackups();
+  const storage = await getStorageInfo();
+  
+  let html = `<div class="card" style="cursor:default;">
+    <h3>💾 إدارة النسخ الاحتياطية</h3>`;
+  
+  if (storage) {
+    html += `<div class="storage-info" style="margin-bottom:12px;">
+      <strong>📊 مساحة التخزين:</strong><br>
+      المستخدم: ${storage.usage} MB<br>
+      المتاح: ${storage.quota} MB<br>
+      النسبة: ${storage.percent}%
+    </div>`;
+  }
+  
+  html += `<button class="btn full" onclick="shareBackup()" style="margin-bottom:8px;">📤 نسخ احتياطي ومشاركة (Google Drive)</button>`;
+  html += `<button class="btn full gray" onclick="exportData()" style="margin-bottom:16px;">⬇️ تنزيل JSON</button>`;
+  
+  html += `<h4 style="font-size:14px; margin:16px 0 8px;">📚 النسخ التلقائية المحفوظة:</h4>`;
+  if (backups.length === 0) {
+    html += `<p style="font-size:13px; color:#8a99ae;">لا توجد نسخ تلقائية</p>`;
+  } else {
+    backups.forEach((b, i) => {
+      const date = new Date(b.timestamp).toLocaleString('ar-EG');
+      html += `<div class="task-item" style="margin-bottom:6px;">
+        <div style="flex:1;">
+          <div>📅 ${date}</div>
+        </div>
+        <button class="btn small" onclick="restoreAutoBackup(${i}); location.reload();">🔄 استعادة</button>
+      </div>`;
+    });
+  }
+  
+  html += `<button class="btn full gray" onclick="showScreen('now')" style="margin-top:16px;">رجوع</button></div>`;
+  document.getElementById('nowList').innerHTML = html;
+}
 async function loadDB() {
   await openDB();
   const stored = await getData('db');
@@ -724,6 +834,22 @@ async function renderNow() {
   document.getElementById('sourceCount').textContent = db.sources.length;
   document.getElementById('cardCount').textContent = db.cards.length;
   renderStreakBar();
+  // ==================== شريط النسخ الاحتياطي ====================
+const now = new Date();
+const lastBackup = db.lastBackup ? new Date(db.lastBackup) : null;
+const daysSinceBackup = lastBackup ? Math.floor((now - lastBackup) / (1000 * 60 * 60 * 24)) : 999;
+const backupBanner = document.getElementById('backupBanner');
+if (backupBanner) backupBanner.remove();
+if (daysSinceBackup >= 7) {
+  const banner = document.createElement('div');
+  banner.id = 'backupBanner';
+  banner.className = 'backup-banner';
+  banner.innerHTML = `
+    <div>⚠️ لم تقم بنسخة احتياطية منذ ${daysSinceBackup === 999 ? 'فترة طويلة' : daysSinceBackup + ' يوم'}</div>
+    <button onclick="shareBackup()">💾 نسخة الآن</button>`;
+  const nowList = document.getElementById('nowList');
+  if (nowList) nowList.parentNode.insertBefore(banner, nowList);
+}
   const list = document.getElementById('nowList');
   list.innerHTML = '';
   if (db.sources.length === 0 && dueCards.length === 0 && dueQuran.length === 0 && db.tasks.length === 0) {
@@ -861,7 +987,9 @@ async function addSource() {
 // ==================== الإعدادات ====================
 function openSettings() {
   const key = db.settings.geminiKey || ''; const model = db.settings.geminiModel || 'gemini-3.5-flash-lite';
-  document.getElementById('nowList').innerHTML = `<div class="card" style="cursor:default;"><h3>⚙️ الإعدادات</h3><label class="form-label">مفتاح Gemini API</label><input id="geminiKey" type="text" placeholder="AIza..." value="${key}"><label class="form-label" style="margin-top:8px;">اسم النموذج</label><select id="geminiModel"><option value="gemini-3.5-flash-lite" ${model==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite (الأخف)</option><option value="gemini-3.5-flash" ${model==='gemini-3.5-flash'?'selected':''}>gemini-3.5-flash</option><option value="gemini-2.0-flash-exp" ${model==='gemini-2.0-flash-exp'?'selected':''}>gemini-2.0-flash-exp</option><option value="gemini-flash-latest" ${model==='gemini-flash-latest'?'selected':''}>gemini-flash-latest</option></select><p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل على المفتاح من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p><button class="btn full" onclick="saveGeminiSettings()">حفظ</button></div>`;
+  document.getElementById('nowList').innerHTML = `<div class="card" style="cursor:default;"><h3>⚙️ الإعدادات</h3><label class="form-label">مفتاح Gemini API</label><input id="geminiKey" type="text" placeholder="AIza..." value="${key}"><label class="form-label" style="margin-top:8px;">اسم النموذج</label><select id="geminiModel"><option value="gemini-3.5-flash-lite" ${model==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite (الأخف)</option><option value="gemini-3.5-flash" ${model==='gemini-3.5-flash'?'selected':''}>gemini-3.5-flash</option><option value="gemini-2.0-flash-exp" ${model==='gemini-2.0-flash-exp'?'selected':''}>gemini-2.0-flash-exp</option><option value="gemini-flash-latest" ${model==='gemini-flash-latest'?'selected':''}>gemini-flash-latest</option></select><p style="font-size:12px; color:#5a6a7e; margin-bottom:12px;">احصل على المفتاح من: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
+  <button class="btn full" onclick="saveGeminiSettings()">حفظ</button>
+      <button class="btn full gray" onclick="openBackupManager()" style="margin-top:8px;">💾 إدارة النسخ الاحتياطية</button></div>`;
 }
 async function saveGeminiSettings() { db.settings.geminiKey = document.getElementById('geminiKey').value.trim(); db.settings.geminiModel = document.getElementById('geminiModel').value; await saveDB(); alert('✅ تم الحفظ'); showScreen('now'); }
 
@@ -1053,7 +1181,11 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().t
 // ==================== البدء ====================
 (async () => {
   await loadDB();
-  if (db.settings.darkMode) { document.body.classList.add('dark'); document.getElementById('darkModeBtn').textContent = '☀️'; }
+  await requestPersistentStorage();
+  if (db.settings.darkMode) {
+    document.body.classList.add('dark');
+    document.getElementById('darkModeBtn').textContent = '☀️';
+  }
   history.replaceState({ screen: 'now', view: 'domains-main' }, '', '');
   renderNow();
 })();
